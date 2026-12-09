@@ -5,53 +5,47 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<meta name="apple-mobile-web-app-title" content="Find My Live" />
 <meta name="theme-color" content="#f8fafc" />
-<title>نظام التتبع المباشر | Find My Live 10Hz</title>
+<title>نظام التتبع المباشر | Live GPS</title>
 
-<!-- Google Fonts: Cairo & JetBrains Mono -->
+<!-- Google Fonts: Tajawal for crisp Arabic UI -->
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet" />
 
-<!-- Open-Source Leaflet CSS (100% Free, Zero API Keys) -->
+<!-- Leaflet CSS -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+
+<!-- Tailwind CSS -->
+<script src="https://cdn.tailwindcss.com"></script>
 
 <style>
 :root {
---bg-canvas: #eef2f6;
---glass-surface: rgba(255, 255, 255, 0.84);
---glass-elevated: rgba(255, 255, 255, 0.92);
---glass-border: rgba(255, 255, 255, 0.96);
+--glass-bg: rgba(255, 255, 255, 0.82);
+--glass-border: rgba(255, 255, 255, 0.9);
+--glass-shadow: 0 18px 42px -10px rgba(15, 23, 42, 0.14);
 --accent-blue: #007aff;
---accent-indigo: #2563eb;
---accent-emerald: #10b981;
---accent-crimson: #ef4444;
---accent-amber: #f59e0b;
---text-primary: #0f172a;
---text-secondary: #334155;
---text-muted: #64748b;
---font-ar: 'Cairo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
---font-mono: 'JetBrains Mono', monospace;
+--accent-green: #10b981;
+--accent-red: #ef4444;
 }
 
 * {
 box-sizing: border-box;
-margin: 0;
-padding: 0;
 -webkit-tap-highlight-color: transparent;
-font-family: var(--font-ar);
+font-family: 'Tajawal', -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
 html, body {
+margin: 0;
+padding: 0;
 width: 100%;
 height: 100%;
 overflow: hidden;
-background-color: var(--bg-canvas);
-color: var(--text-primary);
+background-color: #eef2f6;
+color: #0f172a;
 }
 
-/* Fullscreen Open-Source Map */
+/* Fullscreen Map Container */
 #map {
 position: fixed;
 inset: 0;
@@ -61,1454 +55,920 @@ z-index: 1;
 background: #e2e8f0;
 }
 
-/* Subtle Light HUD Frame */
-.hud-frame {
-position: fixed;
-inset: 8px;
-pointer-events: none;
-z-index: 500;
-border-radius: 24px;
-box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
+/* Hide Leaflet default attribution clutter for clean HUD */
+.leaflet-control-attribution {
+display: none !important;
 }
 
-/* Main Floating UI Overlay */
-#uiLayer {
-position: fixed;
-inset: 0;
-z-index: 1000;
-pointer-events: none;
-display: flex;
-flex-direction: column;
-justify-content: space-between;
-padding: calc(env(safe-area-inset-top, 10px) + 8px) 14px calc(env(safe-area-inset-bottom, 12px) + 8px) 14px;
-}
-
-.glass-pill {
-background: var(--glass-surface);
-backdrop-filter: blur(22px);
--webkit-backdrop-filter: blur(22px);
+/* Light Glassmorphism Utility */
+.glass-panel {
+background: var(--glass-bg);
+backdrop-filter: blur(22px) saturate(180%);
+-webkit-backdrop-filter: blur(22px) saturate(180%);
 border: 1px solid var(--glass-border);
-box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
-pointer-events: auto;
+box-shadow: var(--glass-shadow);
 }
 
-/* Top Bar */
-.top-bar {
-display: flex;
-align-items: center;
-justify-content: space-between;
-gap: 8px;
-width: 100%;
-max-width: 780px;
-margin: 0 auto;
-}
-
-.status-pill {
-display: flex;
-align-items: center;
-gap: 8px;
-padding: 8px 14px;
-border-radius: 999px;
-font-size: 12px;
-font-weight: 700;
-color: var(--text-primary);
-white-space: nowrap;
-}
-
-.status-dot {
-width: 9px;
-height: 9px;
-border-radius: 50%;
-background: #94a3b8;
-transition: background-color 0.2s ease, box-shadow 0.2s ease;
-flex-shrink: 0;
-}
-
-.status-dot.online {
-background: var(--accent-emerald);
-box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
-}
-
-.status-dot.pulse {
-background: var(--accent-blue);
-box-shadow: 0 0 0 6px rgba(0, 122, 255, 0.25);
-}
-
-.top-controls {
-display: flex;
-align-items: center;
-gap: 7px;
-flex-wrap: wrap;
-justify-content: flex-end;
-}
-
-.hud-btn {
-height: 38px;
-padding: 0 12px;
-border-radius: 13px;
-background: var(--glass-surface);
-backdrop-filter: blur(20px);
--webkit-backdrop-filter: blur(20px);
-border: 1px solid var(--glass-border);
-box-shadow: 0 6px 18px rgba(15, 23, 42, 0.07);
-color: var(--text-primary);
-font-size: 12px;
-font-weight: 700;
-display: inline-flex;
-align-items: center;
-justify-content: center;
-gap: 6px;
-cursor: pointer;
-pointer-events: auto;
-transition: transform 0.15s ease, background-color 0.2s ease, color 0.2s ease;
-}
-
-.hud-btn:active {
-transform: scale(0.95);
-}
-
-.hud-btn.icon-only {
-width: 38px;
-padding: 0;
-}
-
-.hud-btn.active {
-background: linear-gradient(135deg, #007aff, #2563eb);
-border-color: #007aff;
-color: #ffffff;
-box-shadow: 0 8px 20px rgba(0, 122, 255, 0.28);
-}
-
-.hud-btn.sim-running {
-background: #ef4444;
-border-color: #ef4444;
-color: #ffffff;
-box-shadow: 0 8px 20px rgba(239, 68, 68, 0.3);
-}
-
-/* Telemetry HUD Strip */
-.telemetry-strip {
-display: flex;
-align-items: center;
-justify-content: center;
-gap: 7px;
-width: 100%;
-max-width: 560px;
-margin: 8px auto 0 auto;
-pointer-events: none;
-}
-
-.hud-chip {
-pointer-events: auto;
-background: rgba(255, 255, 255, 0.86);
-backdrop-filter: blur(18px);
--webkit-backdrop-filter: blur(18px);
-border: 1px solid #ffffff;
-box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
-border-radius: 12px;
-padding: 5px 11px;
-display: inline-flex;
-align-items: center;
-gap: 6px;
-font-size: 11.5px;
-font-weight: 700;
-color: var(--text-secondary);
-}
-
-.hud-chip strong {
-font-family: var(--font-mono);
-color: var(--accent-blue);
-font-size: 12px;
-direction: ltr;
-}
-
-.compass-arrow {
-display: inline-block;
-color: var(--accent-crimson);
-font-size: 11px;
-transition: transform 0.15s linear;
-}
-
-/* Apple Find My Floating Bottom Card */
-.findmy-sheet {
-width: 100%;
-max-width: 520px;
-margin: 0 auto;
-border-radius: 28px;
-padding: 14px 18px 18px 18px;
-background: var(--glass-elevated);
-backdrop-filter: blur(26px);
--webkit-backdrop-filter: blur(26px);
-border: 1px solid #ffffff;
-box-shadow: 0 20px 48px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.05);
-pointer-events: auto;
-display: flex;
-flex-direction: column;
-gap: 12px;
-}
-
-.sheet-grabber {
-width: 38px;
-height: 4px;
-border-radius: 99px;
-background: rgba(100, 116, 139, 0.25);
-margin: -2px auto 0 auto;
-}
-
-.device-header {
-display: flex;
-align-items: center;
-justify-content: space-between;
-gap: 12px;
-}
-
-.device-identity {
-display: flex;
-align-items: center;
-gap: 12px;
-min-width: 0;
-}
-
-.device-avatar {
+/* Apple Find My Pulsing Marker */
+.findmy-marker-wrap {
 position: relative;
-width: 48px;
-height: 48px;
-border-radius: 50%;
-background: linear-gradient(145deg, #eff6ff, #dbeafe);
-border: 1.5px solid rgba(0, 122, 255, 0.35);
+width: 44px;
+height: 44px;
 display: flex;
 align-items: center;
 justify-content: center;
-flex-shrink: 0;
 }
 
-.device-avatar-ring {
+.findmy-pulse-ring {
 position: absolute;
-inset: -4px;
-border-radius: 50%;
-border: 1.5px solid var(--accent-blue);
-opacity: 0.45;
-animation: pulseRing 2.2s infinite ease-out;
+width: 44px;
+height: 44px;
+border-radius: 9999px;
+background: rgba(0, 122, 255, 0.28);
+animation: fmPulse 2.2s infinite cubic-bezier(0.25, 0.8, 0.25, 1);
 }
 
-@keyframes pulseRing {
-0% { transform: scale(0.95); opacity: 0.7; }
-100% { transform: scale(1.28); opacity: 0; }
-}
-
-.device-details {
-min-width: 0;
-}
-
-.device-title-row {
-display: flex;
-align-items: center;
-gap: 7px;
-}
-
-.device-title-row h2 {
-font-size: 16px;
-font-weight: 800;
-color: var(--text-primary);
-white-space: nowrap;
-overflow: hidden;
-text-overflow: ellipsis;
-}
-
-.precision-badge {
-font-family: var(--font-mono);
-font-size: 10px;
-font-weight: 700;
-padding: 2px 7px;
-border-radius: 6px;
-background: rgba(16, 185, 129, 0.14);
-color: #059669;
-border: 1px solid rgba(16, 185, 129, 0.28);
-direction: ltr;
-flex-shrink: 0;
-}
-
-.address-subtitle {
-font-size: 12.5px;
-font-weight: 600;
-color: var(--text-secondary);
-margin-top: 2px;
-line-height: 1.35;
-display: -webkit-box;
--webkit-line-clamp: 2;
--webkit-box-orient: vertical;
-overflow: hidden;
-}
-
-.time-subtitle {
-font-size: 11px;
-color: var(--text-muted);
-margin-top: 2px;
-}
-
-/* Battery Pill */
-.battery-pill {
-display: flex;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-background: #f1f5f9;
-border: 1px solid #e2e8f0;
-border-radius: 14px;
-padding: 7px 11px;
-min-width: 60px;
-flex-shrink: 0;
-}
-
-.battery-val {
-font-family: var(--font-mono);
-font-size: 12.5px;
-font-weight: 700;
-color: #059669;
-direction: ltr;
-}
-
-.battery-bar {
-width: 32px;
-height: 5px;
-border-radius: 99px;
-background: #cbd5e1;
-margin-top: 4px;
-overflow: hidden;
-}
-
-.battery-fill {
-height: 100%;
-width: 85%;
-background: #10b981;
-border-radius: 99px;
-transition: width 0.3s ease, background-color 0.3s ease;
-}
-
-/* Coordinates & Telemetry Grid */
-.telemetry-grid {
-display: grid;
-grid-template-columns: 1.35fr 1fr;
-gap: 8px;
-}
-
-.tele-box {
-background: #f8fafc;
-border: 1px solid #e2e8f0;
-border-radius: 14px;
-padding: 8px 10px;
-text-align: center;
-}
-
-.tele-label {
-font-size: 10.5px;
-font-weight: 700;
-color: var(--text-muted);
-margin-bottom: 2px;
-}
-
-.tele-val {
-font-family: var(--font-mono);
-font-size: 11.5px;
-font-weight: 700;
-color: var(--text-primary);
-direction: ltr;
-}
-
-/* Primary Actions */
-.findmy-actions {
-display: grid;
-grid-template-columns: 1.6fr 1fr;
-gap: 9px;
-}
-
-.fm-btn {
-height: 46px;
-border-radius: 15px;
-font-size: 13.5px;
-font-weight: 800;
-display: inline-flex;
-align-items: center;
-justify-content: center;
-gap: 7px;
-cursor: pointer;
-text-decoration: none;
-border: none;
-transition: transform 0.14s ease;
-}
-
-.fm-btn:active {
-transform: scale(0.96);
-}
-
-.fm-btn-directions {
-background: linear-gradient(135deg, #007aff, #2563eb);
-color: #ffffff;
-box-shadow: 0 8px 20px rgba(0, 122, 255, 0.28);
-}
-
-.fm-btn-recenter {
-background: #f1f5f9;
-color: var(--text-primary);
-border: 1px solid #cbd5e1;
-}
-
-/* High-Contrast Target Beacon Marker */
-.target-beacon {
+.findmy-core-dot {
 position: relative;
-width: 52px;
-height: 52px;
-display: flex;
-align-items: center;
-justify-content: center;
-will-change: transform;
-}
-
-.beacon-radar {
-position: absolute;
-width: 52px;
-height: 52px;
-border-radius: 50%;
-background: radial-gradient(circle, rgba(0, 122, 255, 0.38) 0%, rgba(0, 122, 255, 0.1) 60%, transparent 75%);
-animation: beaconWave 1.8s infinite ease-out;
-}
-
-.beacon-core {
-position: relative;
-width: 19px;
-height: 19px;
-border-radius: 50%;
+width: 20px;
+height: 20px;
+border-radius: 9999px;
 background: #007aff;
-border: 3px solid #ffffff;
-box-shadow: 0 0 12px rgba(0, 122, 255, 0.6), 0 2px 6px rgba(15, 23, 42, 0.3);
+border: 3.5px solid #ffffff;
+box-shadow: 0 3px 10px rgba(0, 122, 255, 0.55);
 z-index: 2;
 }
 
-.beacon-heading {
-position: absolute;
-top: -5px;
-left: 50%;
-transform: translateX(-50%);
-width: 0;
-height: 0;
-border-left: 6px solid transparent;
-border-right: 6px solid transparent;
-border-bottom: 11px solid #ef4444;
-z-index: 3;
+@keyframes fmPulse {
+0% { transform: scale(0.45); opacity: 0.95; }
+75% { transform: scale(1.25); opacity: 0; }
+100% { transform: scale(1.25); opacity: 0; }
 }
 
-@keyframes beaconWave {
-0% { transform: scale(0.45); opacity: 1; }
-100% { transform: scale(1.4); opacity: 0; }
+/* Live Broadcast Button Pulse */
+.btn-broadcast-active {
+background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+box-shadow: 0 8px 24px rgba(239, 68, 68, 0.38) !important;
+animation: redPulse 1.6s infinite ease-in-out;
 }
 
-/* Light Glassmorphism PIN Gate */
-#pinGate {
-position: fixed;
-inset: 0;
-z-index: 9999;
-background: radial-gradient(circle at top, #ffffff 0%, #e2e8f0 100%);
-display: flex;
-flex-direction: column;
-align-items: center;
-justify-content: center;
-padding: 20px;
-pointer-events: auto;
+@keyframes redPulse {
+0%, 100% { transform: scale(1); }
+50% { transform: scale(1.015); }
 }
 
-.pin-card {
-width: 100%;
-max-width: 335px;
-background: rgba(255, 255, 255, 0.92);
-backdrop-filter: blur(24px);
--webkit-backdrop-filter: blur(24px);
-border: 1px solid #ffffff;
-border-radius: 30px;
-padding: 26px 20px;
-box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
-text-align: center;
+/* PIN Pad Key Button */
+.pin-key {
+transition: transform 0.1s ease, background-color 0.15s ease;
+user-select: none;
+}
+.pin-key:active {
+transform: scale(0.92);
+background-color: rgba(0, 122, 255, 0.14);
 }
 
-.pin-badge {
-display: inline-block;
-background: rgba(0, 122, 255, 0.1);
-color: var(--accent-blue);
-border: 1px solid rgba(0, 122, 255, 0.22);
-font-size: 11px;
-font-weight: 800;
-padding: 4px 12px;
-border-radius: 999px;
-margin-bottom: 12px;
+/* Shake animation for wrong PIN */
+@keyframes shakeX {
+0%, 100% { transform: translateX(0); }
+20%, 60% { transform: translateX(-8px); }
+40%, 80% { transform: translateX(8px); }
 }
-
-.pin-card h1 {
-font-size: 20px;
-font-weight: 800;
-color: var(--text-primary);
-margin-bottom: 4px;
-}
-
-.pin-card p {
-font-size: 13px;
-color: var(--text-muted);
-margin-bottom: 20px;
-}
-
-.pin-dots {
-display: flex;
-justify-content: center;
-gap: 14px;
-margin-bottom: 22px;
-direction: ltr;
-}
-
-.pin-dot {
-width: 14px;
-height: 14px;
-border-radius: 50%;
-border: 2px solid #cbd5e1;
-transition: all 0.18s ease;
-}
-
-.pin-dot.filled {
-background: var(--accent-blue);
-border-color: var(--accent-blue);
-box-shadow: 0 0 10px rgba(0, 122, 255, 0.4);
-transform: scale(1.15);
-}
-
-.pin-dot.error {
-background: var(--accent-crimson);
-border-color: var(--accent-crimson);
-box-shadow: 0 0 10px rgba(239, 68, 68, 0.4);
-}
-
-.keypad {
-display: grid;
-grid-template-columns: repeat(3, 1fr);
-gap: 10px;
-direction: ltr;
-}
-
-.key-btn {
-height: 54px;
-border-radius: 16px;
-border: 1px solid #e2e8f0;
-background: #ffffff;
-box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-font-family: var(--font-mono);
-font-size: 20px;
-font-weight: 700;
-color: var(--text-primary);
-cursor: pointer;
-transition: transform 0.12s ease, background-color 0.15s ease;
-}
-
-.key-btn:active {
-background: #eff6ff;
-border-color: var(--accent-blue);
-transform: scale(0.94);
-}
-
-/* Settings Modal */
-.modal-backdrop {
-position: fixed;
-inset: 0;
-z-index: 5000;
-background: rgba(15, 23, 42, 0.35);
-backdrop-filter: blur(10px);
--webkit-backdrop-filter: blur(10px);
-display: none;
-align-items: center;
-justify-content: center;
-padding: 18px;
-pointer-events: auto;
-}
-
-.modal-backdrop.open {
-display: flex;
-}
-
-.modal-box {
-width: 100%;
-max-width: 410px;
-background: rgba(255, 255, 255, 0.96);
-border: 1px solid #ffffff;
-border-radius: 26px;
-padding: 20px;
-box-shadow: 0 25px 60px rgba(15, 23, 42, 0.18);
-color: var(--text-primary);
-}
-
-.modal-header {
-display: flex;
-align-items: center;
-justify-content: space-between;
-margin-bottom: 14px;
-}
-
-.modal-header h3 {
-font-size: 16px;
-font-weight: 800;
-}
-
-.form-group {
-margin-bottom: 12px;
-}
-
-.form-group label {
-display: block;
-font-size: 12px;
-font-weight: 700;
-color: var(--text-secondary);
-margin-bottom: 5px;
-}
-
-.form-group input {
-width: 100%;
-height: 44px;
-border-radius: 13px;
-border: 1px solid #cbd5e1;
-padding: 0 12px;
-font-family: var(--font-mono);
-font-size: 12.5px;
-direction: ltr;
-background: #f8fafc;
-color: var(--accent-blue);
-}
-
-.modal-actions {
-display: grid;
-grid-template-columns: 1fr 1fr;
-gap: 10px;
-margin-top: 14px;
-}
-
-/* Toast Notification */
-#toast {
-position: fixed;
-top: 112px;
-left: 50%;
-transform: translateX(-50%) translateY(-14px);
-background: rgba(15, 23, 42, 0.92);
-color: #ffffff;
-padding: 8px 16px;
-border-radius: 999px;
-font-size: 12px;
-font-weight: 700;
-opacity: 0;
-pointer-events: none;
-transition: opacity 0.22s ease, transform 0.22s ease;
-z-index: 6000;
-white-space: nowrap;
-box-shadow: 0 10px 25px rgba(15, 23, 42, 0.18);
-}
-
-#toast.show {
-opacity: 1;
-transform: translateX(-50%) translateY(0);
+.shake {
+animation: shakeX 0.35s ease;
 }
 </style>
 </head>
 <body>
 
-<!-- Light Glassmorphism PIN Gate -->
-<div id="pinGate">
-<div class="pin-card">
-<span class="pin-badge" id="pinCloudBadge">security/pin • جاهز للدخول</span>
-<h1>نظام التتبع المباشر</h1>
-<p id="pinHelperText">أدخل رمز الحماية (الافتراضي: 1234)</p>
-<div class="pin-dots" id="pinDots">
-<div class="pin-dot"></div>
-<div class="pin-dot"></div>
-<div class="pin-dot"></div>
-<div class="pin-dot"></div>
+<!-- 1. PIN LOCK SCREEN OVERLAY -->
+<div id="lockScreen" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-100/80 backdrop-blur-2xl transition-opacity duration-300">
+<div id="lockCard" class="glass-panel w-full max-w-sm rounded-3xl p-7 text-center">
+<!-- Lock Icon -->
+<div class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-blue-500/10 text-blue-600 shadow-inner">
+<svg class="h-8 w-8" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+</svg>
 </div>
-<div class="keypad" id="keypad">
-<button type="button" class="key-btn" data-key="1">1</button>
-<button type="button" class="key-btn" data-key="2">2</button>
-<button type="button" class="key-btn" data-key="3">3</button>
-<button type="button" class="key-btn" data-key="4">4</button>
-<button type="button" class="key-btn" data-key="5">5</button>
-<button type="button" class="key-btn" data-key="6">6</button>
-<button type="button" class="key-btn" data-key="7">7</button>
-<button type="button" class="key-btn" data-key="8">8</button>
-<button type="button" class="key-btn" data-key="9">9</button>
-<button type="button" class="key-btn" data-key="clear" style="font-family:var(--font-ar);font-size:13px;color:#64748b;">مسح</button>
-<button type="button" class="key-btn" data-key="0">0</button>
-<button type="button" class="key-btn" data-key="back" style="font-size:16px;">⌫</button>
+
+<h1 class="text-2xl font-extrabold text-slate-900">التتبع المباشر الآمن</h1>
+<p class="mt-1 text-sm text-slate-500">أدخل رمز الدخول المكوّن من 4 أرقام</p>
+
+<!-- Cloud Sync Status Pill -->
+<div class="mt-3 inline-flex items-center gap-2 rounded-full bg-white/90 px-3.5 py-1 text-xs font-bold shadow-sm border border-slate-200/80">
+<span id="pinSyncDot" class="h-2 w-2 rounded-full bg-amber-400 animate-pulse"></span>
+<span id="pinSyncText" class="text-slate-600">جاري الاتصال بالسحابة...</span>
+</div>
+
+<!-- 4 PIN Dots -->
+<div id="pinDots" class="my-6 flex items-center justify-center gap-4" dir="ltr">
+<span class="pin-dot h-4 w-4 rounded-full border-2 border-slate-300 bg-transparent transition-all duration-150"></span>
+<span class="pin-dot h-4 w-4 rounded-full border-2 border-slate-300 bg-transparent transition-all duration-150"></span>
+<span class="pin-dot h-4 w-4 rounded-full border-2 border-slate-300 bg-transparent transition-all duration-150"></span>
+<span class="pin-dot h-4 w-4 rounded-full border-2 border-slate-300 bg-transparent transition-all duration-150"></span>
+</div>
+
+<p id="pinErrorMsg" class="mb-3 h-5 text-xs font-bold text-rose-500"></p>
+
+<!-- Keypad (LTR order for standard 1-9 layout) -->
+<div class="grid grid-cols-3 gap-3" dir="ltr">
+<button type="button" class="pin-key h-14 rounded-2xl bg-white/90 text-xl font-extrabold text-slate-800 shadow-sm border border-slate-200/70" data-digit="1">1</button>
+<button type="button" class="pin-key h-14 rounded-2xl bg-white/90 text-xl font-extrabold text-slate-800 shadow-sm border border-slate-200/70" data-digit="2">2</button>
+<button type="button" class="pin-key h-14 rounded-2xl bg-white/90 text-xl font-extrabold text-slate-800 shadow-sm border border-slate-200/70" data-digit="3">3</button>
+<button type="button" class="pin-key h-14 rounded-2xl bg-white/90 text-xl font-extrabold text-slate-800 shadow-sm border border-slate-200/70" data-digit="4">4</button>
+<button type="button" class="pin-key h-14 rounded-2xl bg-white/90 text-xl font-extrabold text-slate-800 shadow-sm border border-slate-200/70" data-digit="5">5</button>
+<button type="button" class="pin-key h-14 rounded-2xl bg-white/90 text-xl font-extrabold text-slate-800 shadow-sm border border-slate-200/70" data-digit="6">6</button>
+<button type="button" class="pin-key h-14 rounded-2xl bg-white/90 text-xl font-extrabold text-slate-800 shadow-sm border border-slate-200/70" data-digit="7">7</button>
+<button type="button" class="pin-key h-14 rounded-2xl bg-white/90 text-xl font-extrabold text-slate-800 shadow-sm border border-slate-200/70" data-digit="8">8</button>
+<button type="button" class="pin-key h-14 rounded-2xl bg-white/90 text-xl font-extrabold text-slate-800 shadow-sm border border-slate-200/70" data-digit="9">9</button>
+<button type="button" id="pinClearBtn" class="pin-key h-14 rounded-2xl bg-slate-200/70 text-xs font-bold text-slate-600">مسح</button>
+<button type="button" class="pin-key h-14 rounded-2xl bg-white/90 text-xl font-extrabold text-slate-800 shadow-sm border border-slate-200/70" data-digit="0">0</button>
+<button type="button" id="pinBackBtn" class="pin-key flex h-14 items-center justify-center rounded-2xl bg-slate-200/70 text-slate-700" aria-label="حذف">
+<svg class="h-6 w-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z" />
+</svg>
+</button>
 </div>
 </div>
 </div>
 
-<!-- Toast Alert -->
-<div id="toast">تم التحديث</div>
-
-<!-- Fullscreen Open-Source Map -->
+<!-- 2. INTERACTIVE MAP -->
 <div id="map"></div>
-<div class="hud-frame"></div>
 
-<!-- Floating UI Layer -->
-<div id="uiLayer">
-<div>
-<!-- Top Telemetry & Controls Bar -->
-<div class="top-bar">
-<div class="status-pill glass-pill">
-<span class="status-dot" id="statusDot"></span>
-<span id="statusText">جاهز للاتصال</span>
+<!-- 3. TOP FLOATING HUD BAR -->
+<header class="fixed top-4 inset-x-4 z-20 mx-auto flex max-w-xl items-center justify-between gap-2 pointer-events-none">
+<!-- Connection & Live Status Pill -->
+<div class="glass-panel pointer-events-auto flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5">
+<span id="liveStatusDot" class="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+<div class="leading-tight">
+<div id="statusTitle" class="text-xs font-extrabold text-slate-900">متصل بالسحابة</div>
+<div id="statusSubtitle" class="text-[11px] font-medium text-slate-500">في انتظار الإشارة...</div>
+</div>
 </div>
 
-<div class="top-controls">
-<!-- Open-Source Map Layer Switcher -->
-<button type="button" class="hud-btn" id="layerToggleBtn" title="تبديل نوع الخريطة">
+<!-- Right Action Controls: Layer Toggle & Settings -->
+<div class="pointer-events-auto flex items-center gap-2">
+<!-- Map Layer Switcher -->
+<button type="button" id="layerToggleBtn" class="glass-panel flex items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-xs font-extrabold text-slate-800 active:scale-95 transition">
 <span id="layerIcon">🛰️</span>
 <span id="layerLabel">قمر صناعي</span>
 </button>
 
-<!-- 10Hz Live Simulation Toggle -->
-<button type="button" class="hud-btn" id="simulateBtn" title="تشغيل أو إيقاف المحاكاة 10Hz">
-<span>📡</span>
-<span id="simBtnText">محاكاة 10Hz</span>
-</button>
-
-<!-- Settings Button -->
-<button type="button" class="hud-btn icon-only" id="openSettingsBtn" title="إعدادات السحابة">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-<circle cx="12" cy="12" r="3"></circle>
-<path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+<!-- Settings Modal Trigger -->
+<button type="button" id="openSettingsBtn" class="glass-panel flex h-10 w-10 items-center justify-center rounded-2xl text-slate-700 active:scale-95 transition" title="الإعدادات">
+<svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+<path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+<path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
 </svg>
 </button>
 </div>
+</header>
+
+<!-- Toast Notification Pill -->
+<div id="toastBanner" class="fixed top-20 inset-x-4 z-30 mx-auto max-w-sm pointer-events-none opacity-0 transition-opacity duration-200">
+<div class="glass-panel rounded-2xl px-4 py-2.5 text-center text-xs font-extrabold text-slate-800 shadow-lg" id="toastMessage"></div>
 </div>
 
-<!-- Compact Telemetry HUD Pills -->
-<div class="telemetry-strip">
-<div class="hud-chip">
-<span class="compass-arrow" id="compassArrow">▲</span>
-<span>البوصلة</span>
-<strong id="hudBearing">000°</strong>
+<!-- 4. BOTTOM APPLE FIND MY STYLE GLASS CARD -->
+<section class="fixed bottom-4 inset-x-4 z-20 mx-auto max-w-xl">
+<div class="glass-panel rounded-3xl p-4 sm:p-5">
+<!-- Top Row: Device Info & Battery -->
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-blue-500/12 text-blue-600 text-xl font-black">
+📍
 </div>
-<div class="hud-chip">
-<span>السرعة</span>
-<strong id="hudSpeed">0 km/h</strong>
+<div class="min-w-0">
+<div class="flex items-center gap-2">
+<h2 id="deviceTitle" class="truncate text-base font-extrabold text-slate-900">الجهاز المتصل</h2>
+<span id="signalAgeBadge" class="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-extrabold text-emerald-700">مباشر</span>
 </div>
-<div class="hud-chip">
-<span>الإشارة</span>
-<strong id="hudSignal">0.1s</strong>
-</div>
-</div>
-</div>
-
-<!-- Bottom Apple Find My Style Floating Card -->
-<div class="findmy-sheet">
-<div class="sheet-grabber"></div>
-
-<div class="device-header">
-<div class="device-identity">
-<div class="device-avatar">
-<div class="device-avatar-ring"></div>
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-<rect x="5" y="2" width="14" height="20" rx="3" ry="3"></rect>
-<line x1="12" y1="18" x2="12.01" y2="18"></line>
-</svg>
-</div>
-<div class="device-details">
-<div class="device-title-row">
-<h2 id="deviceNameDisplay">الجهاز المتتبع</h2>
-<span class="precision-badge" id="accuracyBadge">±0.50m / 50cm</span>
-</div>
-<div class="address-subtitle" id="addressTitle">جدة، المملكة العربية السعودية</div>
-<div class="time-subtitle" id="lastUpdateText">المعرّف: device_94x72m • جاهز</div>
+<p id="addressText" class="truncate text-xs font-medium text-slate-600 mt-0.5">جدة، المملكة العربية السعودية</p>
 </div>
 </div>
 
-<div class="battery-pill">
-<span class="battery-val" id="batteryText">94%</span>
-<div class="battery-bar">
-<div class="battery-fill" id="batteryFill"></div>
-</div>
-</div>
-</div>
-
-<div class="telemetry-grid">
-<div class="tele-box">
-<div class="tele-label">الإحداثيات عالية الدقة</div>
-<div class="tele-val" id="coordsVal">21.543312, 39.172845</div>
-</div>
-<div class="tele-box">
-<div class="tele-label">تردد الاستجابة</div>
-<div class="tele-val" id="freqVal">10Hz (0.1s)</div>
+<!-- Battery Pill -->
+<div class="shrink-0 rounded-2xl bg-white/80 px-3 py-1.5 text-left border border-slate-200/70">
+<div class="text-[10px] font-bold text-slate-400">البطارية</div>
+<div id="batteryText" class="text-xs font-extrabold text-slate-800">--%</div>
 </div>
 </div>
 
-<div class="findmy-actions">
-<a id="openMapsBtn" class="fm-btn fm-btn-directions" href="https://www.google.com/maps/search/?api=1&query=21.543312,39.172845" target="_blank" rel="noopener noreferrer">
+<!-- Telemetry Grid: Coordinates, Accuracy, Speed -->
+<div class="my-3.5 grid grid-cols-3 gap-2 rounded-2xl bg-slate-900/[0.04] p-2.5 text-center">
+<div>
+<div class="text-[10px] font-bold text-slate-400">الإحداثيات</div>
+<div id="coordsText" class="mt-0.5 text-[11px] font-extrabold text-slate-800 font-mono" dir="ltr">21.5433, 39.1728</div>
+</div>
+<div class="border-x border-slate-200/80">
+<div class="text-[10px] font-bold text-slate-400">دقة التحديد</div>
+<div id="accuracyText" class="mt-0.5 text-xs font-extrabold text-blue-600">0.5 م</div>
+</div>
+<div>
+<div class="text-[10px] font-bold text-slate-400">السرعة</div>
+<div id="speedText" class="mt-0.5 text-xs font-extrabold text-slate-800">0 كم/س</div>
+</div>
+</div>
+
+<!-- Primary Action Buttons -->
+<div class="grid grid-cols-12 gap-2">
+<!-- Built-in Live GPS Broadcaster Toggle -->
+<button type="button" id="broadcastBtn" class="col-span-6 flex h-12 items-center justify-center gap-2 rounded-2xl bg-gradient-to-l from-emerald-500 to-teal-600 px-3 text-xs font-extrabold text-white shadow-md shadow-emerald-500/25 active:scale-95 transition">
+<span id="broadcastIcon">📡</span>
+<span id="broadcastText">بث موقعي لايف</span>
+</button>
+
+<!-- Google Maps External Directions -->
+<a id="directionsBtn" href="https://www.google.com/maps/search/?api=1&query=21.543312,39.172845" target="_blank" rel="noopener noreferrer" class="col-span-3 flex h-12 items-center justify-center gap-1 rounded-2xl bg-blue-600 px-2 text-xs font-extrabold text-white shadow-md shadow-blue-500/25 active:scale-95 transition">
 <span>🧭</span>
 <span>الاتجاهات</span>
 </a>
 
-<button type="button" class="fm-btn fm-btn-recenter" id="recenterBtn">
+<!-- Auto-Follow / Recenter Toggle -->
+<button type="button" id="followBtn" class="col-span-3 flex h-12 items-center justify-center gap-1 rounded-2xl bg-white px-2 text-xs font-extrabold text-blue-600 border border-blue-200 shadow-sm active:scale-95 transition">
 <span>🎯</span>
-<span>توسيط الموقع</span>
+<span id="followText">متابعة</span>
+</button>
+</div>
+</div>
+</section>
+
+<!-- 5. SETTINGS MODAL -->
+<div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 p-4 backdrop-blur-md">
+<div class="glass-panel w-full max-w-md rounded-3xl p-6">
+<div class="flex items-center justify-between border-b border-slate-200/80 pb-3">
+<h3 class="text-lg font-extrabold text-slate-900">إعدادات الربط السحابي</h3>
+<button type="button" id="closeSettingsBtn" class="flex h-8 w-8 items-center justify-center rounded-full bg-slate-200/70 text-slate-600 font-bold">✕</button>
+</div>
+
+<div class="mt-4 space-y-4">
+<div>
+<label class="block text-xs font-bold text-slate-600 mb-1">رابط قاعدة البيانات (Firebase RTDB)</label>
+<input id="cfgDbUrl" type="url" dir="ltr" class="w-full rounded-xl border border-slate-300 bg-white/90 px-3 py-2.5 text-xs font-mono text-slate-800 focus:border-blue-500 focus:outline-none" />
+</div>
+
+<div>
+<label class="block text-xs font-bold text-slate-600 mb-1">معرّف الجهاز (Device ID)</label>
+<input id="cfgDeviceId" type="text" dir="ltr" class="w-full rounded-xl border border-slate-300 bg-white/90 px-3 py-2.5 text-xs font-mono text-slate-800 focus:border-blue-500 focus:outline-none" />
+</div>
+
+<div>
+<label class="block text-xs font-bold text-slate-600 mb-1">تحديث رمز الدخول السحابي (4 أرقام - security/pin)</label>
+<input id="cfgNewPin" type="text" inputmode="numeric" maxlength="4" pattern="\d{4}" dir="ltr" placeholder="مثال: 1234" class="w-full rounded-xl border border-slate-300 bg-white/90 px-3 py-2.5 text-sm font-bold tracking-widest text-slate-800 focus:border-blue-500 focus:outline-none" />
+</div>
+</div>
+
+<div class="mt-6 flex items-center gap-2">
+<button type="button" id="saveSettingsBtn" class="flex-1 rounded-2xl bg-blue-600 py-3 text-xs font-extrabold text-white shadow-md shadow-blue-500/25 active:scale-95 transition">
+حفظ ومزامنة السحابة
+</button>
+<button type="button" id="lockNowBtn" class="rounded-2xl bg-slate-200/80 px-4 py-3 text-xs font-extrabold text-slate-700 active:scale-95 transition">
+قفل الشاشة
 </button>
 </div>
 </div>
 </div>
 
-<!-- Cloud Settings Modal -->
-<div id="settingsModal" class="modal-backdrop">
-<div class="modal-box">
-<div class="modal-header">
-<h3>إعدادات السحابة والحماية</h3>
-</div>
-<div class="form-group">
-<label>رابط قاعدة البيانات (Firebase URL)</label>
-<input type="text" id="dbUrlInput" placeholder="https://live-gps-app-default-rtdb.europe-west1.firebasedatabase.app" />
-</div>
-<div class="form-group">
-<label>معرّف الجهاز (Device ID)</label>
-<input type="text" id="deviceIdInput" placeholder="device_94x72m" />
-</div>
-<div class="form-group">
-<label>رمز الدخول السحابي (security/pin - 4 أرقام)</label>
-<input type="text" id="cloudPinInput" maxlength="4" inputmode="numeric" pattern="[0-9]{4}" placeholder="1234" />
-</div>
-<div class="modal-actions">
-<button type="button" class="fm-btn fm-btn-recenter" id="closeSettingsBtn">إغلاق</button>
-<button type="button" class="fm-btn fm-btn-directions" id="saveSettingsBtn">حفظ التغييرات</button>
-</div>
-</div>
-</div>
-
-<!-- Open-Source Leaflet JS -->
+<!-- Leaflet JS -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 
-<!-- Lightweight Modular App Controller (Zero-Freeze Architecture) -->
-<script type="module">
-import { initializeApp, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, onValue, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+<script>
+(function () {
+"use strict";
 
-// Constants & Defaults
+// =========================================================
+// 1. CONFIGURATION & STATE
+// =========================================================
 const DEFAULT_DB_URL = "https://live-gps-app-default-rtdb.europe-west1.firebasedatabase.app";
 const DEFAULT_DEVICE_ID = "device_94x72m";
 const DEFAULT_PIN = "1234";
-const DEFAULT_LAT = 21.543312;
-const DEFAULT_LNG = 39.172845;
-const SUB_METER_PRECISION = 0.50; // 50cm
-const MIN_TRAIL_STEP_M = 0.20; // 20cm
-const GLIDE_DURATION_MS = 100; // 10Hz (0.1s)
+const DEFAULT_COORDS = [21.543312, 39.172845]; // Jeddah, Saudi Arabia
 
-// State
 let dbUrl = localStorage.getItem("gps_db_url") || DEFAULT_DB_URL;
 let deviceId = localStorage.getItem("gps_device_id") || DEFAULT_DEVICE_ID;
-let currentPin = localStorage.getItem("gps_pin") || DEFAULT_PIN;
+let cloudPin = localStorage.getItem("gps_cached_pin") || DEFAULT_PIN;
+let enteredPin = "";
+let isUnlocked = false;
 
-let firebaseAppInstance = null;
-let firebaseDbInstance = null;
-let unsubscribeDevice = null;
-let unsubscribePin = null;
-
+// Map & Tracking State
+let map = null;
+let marker = null;
+let accuracyCircle = null;
 let isSatellite = false;
 let autoFollow = true;
-let lastCoords = null;
-let lastUpdateMs = 0;
-let lastGeocodeCoords = null;
+let hasInitialFix = false;
+let currentPos = { lat: DEFAULT_COORDS[0], lng: DEFAULT_COORDS[1] };
+
+// Polling & Geocoding State (Zero overlapping timers)
+let pollTimer = null;
+let isFetchingCloud = false;
 let lastGeocodeTime = 0;
-let trailPoints = [];
-let simInterval = null;
-let simAngle = 0;
-let simLat = DEFAULT_LAT;
-let simLng = DEFAULT_LNG;
+let lastGeocodePos = null;
 
-// On-Demand Animation State (Runs ONLY during active transition - Zero idle CPU!)
-let rafId = null;
-const glide = {
-active: false,
-startTime: 0,
-fromLat: DEFAULT_LAT,
-fromLng: DEFAULT_LNG,
-toLat: DEFAULT_LAT,
-toLng: DEFAULT_LNG,
-heading: 0
-};
+// Live Broadcaster State
+let isBroadcasting = false;
+let watchId = null;
+let wakeLock = null;
+let lastPushMs = 0;
+let packetCount = 0;
+let deviceBattery = null;
 
-// Toast Helper
-let toastTimer = null;
-function showToast(msg) {
-const el = document.getElementById("toast");
-el.textContent = msg;
-el.classList.add("show");
-clearTimeout(toastTimer);
-toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+// Read Real Device Battery if supported
+if (navigator.getBattery) {
+navigator.getBattery().then((b) => {
+deviceBattery = Math.round(b.level * 100);
+b.addEventListener("levelchange", () => {
+deviceBattery = Math.round(b.level * 100);
+});
+}).catch(() => {});
 }
 
-// ---------------------------------------------------------
-// 1. Initialize Open-Source Map (100% Free, Zero API Keys)
-// ---------------------------------------------------------
-const map = L.map("map", {
-center: [DEFAULT_LAT, DEFAULT_LNG],
-zoom: 19,
-maxZoom: 21,
+// =========================================================
+// 2. FAST FETCH WITH STRICT ABORT TIMEOUT (NEVER HANGS)
+// =========================================================
+async function fetchWithTimeout(url, options = {}, timeoutMs = 2500) {
+const controller = new AbortController();
+const timer = setTimeout(() => controller.abort(), timeoutMs);
+try {
+const response = await fetch(url, { ...options, signal: controller.signal });
+clearTimeout(timer);
+return response;
+} catch (err) {
+clearTimeout(timer);
+throw err;
+}
+}
+
+function showToast(msg) {
+const banner = document.getElementById("toastBanner");
+const text = document.getElementById("toastMessage");
+text.textContent = msg;
+banner.style.opacity = "1";
+clearTimeout(banner._hideTimer);
+banner._hideTimer = setTimeout(() => {
+banner.style.opacity = "0";
+}, 2800);
+}
+
+// =========================================================
+// 3. PIN LOCK SCREEN & CLOUD PIN SYNC
+// =========================================================
+async function syncCloudPin() {
+const dot = document.getElementById("pinSyncDot");
+const txt = document.getElementById("pinSyncText");
+const cleanUrl = dbUrl.replace(/\/+$/, "");
+
+try {
+const res = await fetchWithTimeout(`${cleanUrl}/security/pin.json`, { cache: "no-store" }, 2500);
+if (!res.ok) throw new Error("HTTP " + res.status);
+const data = await res.json();
+
+if (data && /^\d{4}$/.test(String(data))) {
+cloudPin = String(data);
+localStorage.setItem("gps_cached_pin", cloudPin);
+dot.className = "h-2 w-2 rounded-full bg-emerald-500";
+txt.textContent = "متصل بالسحابة • security/pin";
+} else {
+// Initialize security/pin in Firebase if null
+cloudPin = DEFAULT_PIN;
+localStorage.setItem("gps_cached_pin", cloudPin);
+fetchWithTimeout(`${cleanUrl}/security/pin.json`, {
+method: "PUT",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify(DEFAULT_PIN)
+}, 2500).catch(() => {});
+dot.className = "h-2 w-2 rounded-full bg-emerald-500";
+txt.textContent = "متصل بالسحابة • مهيأ (1234)";
+}
+} catch (err) {
+// Instant local fallback so UI never freezes
+dot.className = "h-2 w-2 rounded-full bg-amber-500";
+txt.textContent = "وضع الدخول المحلي السريع (1234)";
+}
+}
+
+function updatePinDots() {
+const dots = document.querySelectorAll(".pin-dot");
+dots.forEach((d, idx) => {
+if (idx < enteredPin.length) {
+d.classList.remove("bg-transparent", "border-slate-300");
+d.classList.add("bg-blue-600", "border-blue-600", "scale-110");
+} else {
+d.classList.add("bg-transparent", "border-slate-300");
+d.classList.remove("bg-blue-600", "border-blue-600", "scale-110");
+}
+});
+}
+
+function handlePinInput(digit) {
+if (enteredPin.length >= 4) return;
+enteredPin += digit;
+document.getElementById("pinErrorMsg").textContent = "";
+updatePinDots();
+
+if (enteredPin.length === 4) {
+if (enteredPin === cloudPin) {
+unlockApp();
+} else {
+const card = document.getElementById("lockCard");
+document.getElementById("pinErrorMsg").textContent = "رمز الدخول غير صحيح، حاول مرة أخرى";
+card.classList.remove("shake");
+void card.offsetWidth; // trigger reflow
+card.classList.add("shake");
+setTimeout(() => {
+enteredPin = "";
+updatePinDots();
+}, 320);
+}
+}
+}
+
+function unlockApp() {
+isUnlocked = true;
+const lockScreen = document.getElementById("lockScreen");
+lockScreen.style.opacity = "0";
+setTimeout(() => {
+lockScreen.style.display = "none";
+if (map) {
+map.invalidateSize();
+}
+startCloudPolling();
+}, 280);
+}
+
+// Bind Keypad Events
+document.querySelectorAll(".pin-key[data-digit]").forEach((btn) => {
+btn.addEventListener("click", () => handlePinInput(btn.dataset.digit));
+});
+document.getElementById("pinClearBtn").addEventListener("click", () => {
+enteredPin = "";
+document.getElementById("pinErrorMsg").textContent = "";
+updatePinDots();
+});
+document.getElementById("pinBackBtn").addEventListener("click", () => {
+enteredPin = enteredPin.slice(0, -1);
+updatePinDots();
+});
+
+// Keyboard support for desktop testing
+document.addEventListener("keydown", (e) => {
+if (isUnlocked) return;
+if (/^\d$/.test(e.key)) handlePinInput(e.key);
+else if (e.key === "Backspace") {
+enteredPin = enteredPin.slice(0, -1);
+updatePinDots();
+}
+});
+
+// =========================================================
+// 4. LEAFLET MAP INITIALIZATION (OSM + ESRI SATELLITE)
+// =========================================================
+function initMap() {
+map = L.map("map", {
+center: DEFAULT_COORDS,
+zoom: 16,
 zoomControl: false,
 attributionControl: false
 });
 
-// Standard Light Map: Official OpenStreetMap with Automatic Fallback to CartoDB Positron
-const osmStandard = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-maxNativeZoom: 19,
-maxZoom: 21
-});
-
-const cartoPositronFallback = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", {
-subdomains: "abcd",
-maxNativeZoom: 19,
-maxZoom: 21
-});
-
-let activeStandardLayer = osmStandard;
-let osmErrorCount = 0;
-osmStandard.on("tileerror", () => {
-osmErrorCount++;
-if (osmErrorCount >= 4 && activeStandardLayer === osmStandard) {
-if (map.hasLayer(osmStandard)) map.removeLayer(osmStandard);
-activeStandardLayer = cartoPositronFallback;
-if (!isSatellite) activeStandardLayer.addTo(map);
-}
-});
-
-// Satellite Hybrid Map: Esri World Imagery + CartoDB Light Only Labels
-const esriSatellite = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+const osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
 maxNativeZoom: 18,
-maxZoom: 21
+maxZoom: 20
 });
 
-const cartoLabels = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png", {
-subdomains: "abcd",
-maxNativeZoom: 19,
-maxZoom: 21,
+const satelliteBase = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+maxNativeZoom: 18,
+maxZoom: 20
+});
+
+const satelliteLabels = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", {
+maxNativeZoom: 18,
+maxZoom: 20,
 pane: "overlayPane"
 });
 
-const satelliteHybridGroup = L.layerGroup([esriSatellite, cartoLabels]);
-activeStandardLayer.addTo(map);
+const satelliteGroup = L.layerGroup([satelliteBase, satelliteLabels]);
+osmLayer.addTo(map);
 
-// Target Beacon Marker
-function createBeaconIcon(heading = 0) {
-return L.divIcon({
+// Layer Switcher Button
+document.getElementById("layerToggleBtn").addEventListener("click", () => {
+isSatellite = !isSatellite;
+if (isSatellite) {
+map.removeLayer(osmLayer);
+satelliteGroup.addTo(map);
+document.getElementById("layerIcon").textContent = "🗺️";
+document.getElementById("layerLabel").textContent = "خريطة";
+} else {
+map.removeLayer(satelliteGroup);
+osmLayer.addTo(map);
+document.getElementById("layerIcon").textContent = "🛰️";
+document.getElementById("layerLabel").textContent = "قمر صناعي";
+}
+});
+
+// Custom Find My Marker
+const findMyIcon = L.divIcon({
 className: "",
-iconSize: [52, 52],
-iconAnchor: [26, 26],
-html: `
-<div class="target-beacon" style="transform: rotate(${heading}deg);">
-<div class="beacon-radar"></div>
-<div class="beacon-heading"></div>
-<div class="beacon-core"></div>
-</div>
-`
+html: `<div class="findmy-marker-wrap"><div class="findmy-pulse-ring"></div><div class="findmy-core-dot"></div></div>`,
+iconSize: [44, 44],
+iconAnchor: [22, 22]
 });
-}
 
-const marker = L.marker([DEFAULT_LAT, DEFAULT_LNG], { icon: createBeaconIcon(0) }).addTo(map);
-const accuracyCircle = L.circle([DEFAULT_LAT, DEFAULT_LNG], {
-radius: SUB_METER_PRECISION,
+accuracyCircle = L.circle(DEFAULT_COORDS, {
+radius: 15,
 color: "#007aff",
+weight: 1.5,
 fillColor: "#007aff",
-fillOpacity: 0.14,
-weight: 1.5
+fillOpacity: 0.12
 }).addTo(map);
 
-const trailPolyline = L.polyline([], {
-color: "#007aff",
-weight: 4,
-opacity: 0.85,
-lineCap: "round"
-}).addTo(map);
+marker = L.marker(DEFAULT_COORDS, { icon: findMyIcon }).addTo(map);
 
+// Disable autoFollow if user manually drags map
 map.on("dragstart", () => {
+if (autoFollow) {
 autoFollow = false;
-});
-
-// ---------------------------------------------------------
-// 2. Non-Blocking PIN Gate with Strict 2.5s AbortController
-// ---------------------------------------------------------
-async function syncPinWithTimeout() {
-const badge = document.getElementById("pinCloudBadge");
-const cleanUrl = dbUrl.replace(/\/+$/, "");
-const controller = new AbortController();
-const timeoutId = setTimeout(() => controller.abort(), 2500);
-
-try {
-badge.textContent = "security/pin • جاري التحقق السريع...";
-const res = await fetch(`${cleanUrl}/security/pin.json`, {
-signal: controller.signal,
-cache: "no-store"
-});
-clearTimeout(timeoutId);
-
-if (res.ok) {
-const val = await res.json();
-if (val !== null && /^\d{4}$/.test(String(val).trim())) {
-currentPin = String(val).trim();
-localStorage.setItem("gps_pin", currentPin);
-badge.textContent = "🟢 security/pin • متزامن مع السحابة";
-badge.style.color = "#059669";
-badge.style.background = "rgba(16, 185, 129, 0.12)";
-} else if (val === null) {
-// Silently attempt to seed default "1234" without blocking UI
-fetch(`${cleanUrl}/security/pin.json`, {
-method: "PUT",
-headers: { "Content-Type": "application/json" },
-body: JSON.stringify(DEFAULT_PIN)
-}).catch(() => {});
-badge.textContent = "🟢 security/pin • مهيأ بالرمز الافتراضي";
-badge.style.color = "#059669";
+updateFollowButtonUI();
 }
+});
+
+document.getElementById("followBtn").addEventListener("click", () => {
+autoFollow = !autoFollow;
+updateFollowButtonUI();
+if (autoFollow && marker) {
+map.flyTo(marker.getLatLng(), Math.max(map.getZoom(), 17), { duration: 0.6 });
+}
+});
+}
+
+function updateFollowButtonUI() {
+const btn = document.getElementById("followBtn");
+const txt = document.getElementById("followText");
+if (autoFollow) {
+btn.className = "col-span-3 flex h-12 items-center justify-center gap-1 rounded-2xl bg-blue-50 px-2 text-xs font-extrabold text-blue-600 border border-blue-300 shadow-sm active:scale-95 transition";
+txt.textContent = "متابعة";
 } else {
-badge.textContent = "security/pin • وضع الدخول المحلي السريع";
-}
-} catch (err) {
-clearTimeout(timeoutId);
-badge.textContent = "security/pin • وضع الدخول المحلي الفوري";
+btn.className = "col-span-3 flex h-12 items-center justify-center gap-1 rounded-2xl bg-white px-2 text-xs font-extrabold text-slate-600 border border-slate-200 shadow-sm active:scale-95 transition";
+txt.textContent = "توسيط";
 }
 }
 
-(function setupPinGate() {
-const gate = document.getElementById("pinGate");
-const dots = document.querySelectorAll("#pinDots .pin-dot");
-const helper = document.getElementById("pinHelperText");
-let entered = "";
+// =========================================================
+// 5. SMOOTH NON-BLOCKING MARKER INTERPOLATION & TELEMETRY
+// =========================================================
+function animateMarkerTo(targetLat, targetLng, targetAcc) {
+if (!marker || !accuracyCircle) return;
+const startLatLng = marker.getLatLng();
+const startLat = startLatLng.lat;
+const startLng = startLatLng.lng;
 
-if (sessionStorage.getItem("gps_unlocked") === "1") {
-gate.style.display = "none";
-setTimeout(() => map.invalidateSize(), 50);
+// Snap immediately on first fix or large jump (> 2km)
+const dist = map.distance([startLat, startLng], [targetLat, targetLng]);
+if (!hasInitialFix || dist > 2000) {
+hasInitialFix = true;
+marker.setLatLng([targetLat, targetLng]);
+accuracyCircle.setLatLng([targetLat, targetLng]);
+accuracyCircle.setRadius(Math.max(3, targetAcc));
+if (autoFollow) map.setView([targetLat, targetLng], 17);
 return;
 }
 
-// Non-blocking background sync
-syncPinWithTimeout();
+const duration = 450; // ms
+const startTime = performance.now();
 
-function updateDots(isError = false) {
-dots.forEach((dot, idx) => {
-dot.classList.remove("filled", "error");
-if (isError) dot.classList.add("error");
-else if (idx < entered.length) dot.classList.add("filled");
-});
-}
-
-function handleKeyInput(key) {
-if (key === "clear") {
-entered = "";
-updateDots(false);
-return;
-}
-if (key === "back") {
-entered = entered.slice(0, -1);
-updateDots(false);
-return;
-}
-if (/^\d$/.test(key) && entered.length < 4) {
-entered += key;
-updateDots(false);
-}
-
-if (entered.length === 4) {
-if (entered === currentPin) {
-sessionStorage.setItem("gps_unlocked", "1");
-gate.style.display = "none";
-// Crucial: Invalidate map size immediately after unlocking so tiles render cleanly
-setTimeout(() => map.invalidateSize(), 40);
-} else {
-helper.textContent = "رمز غير صحيح — حاول مرة أخرى";
-updateDots(true);
-setTimeout(() => {
-entered = "";
-updateDots(false);
-helper.textContent = "أدخل رمز الحماية (الافتراضي: 1234)";
-}, 420);
-}
-}
-}
-
-document.getElementById("keypad").addEventListener("click", (e) => {
-const btn = e.target.closest(".key-btn");
-if (btn) handleKeyInput(btn.dataset.key);
-});
-
-window.addEventListener("keydown", (e) => {
-if (gate.style.display === "none") return;
-if (/^\d$/.test(e.key)) handleKeyInput(e.key);
-else if (e.key === "Backspace") handleKeyInput("back");
-else if (e.key === "Escape") handleKeyInput("clear");
-});
-})();
-
-// ---------------------------------------------------------
-// 3. On-Demand Smooth 100ms (10Hz) Glide Loop (Zero Idle Load)
-// ---------------------------------------------------------
-function stepGlide(now) {
-if (!glide.active) {
-rafId = null;
-return;
-}
-const elapsed = now - glide.startTime;
-const t = Math.min(1, elapsed / GLIDE_DURATION_MS);
-const lat = glide.fromLat + (glide.toLat - glide.fromLat) * t;
-const lng = glide.fromLng + (glide.toLng - glide.fromLng) * t;
+function step(now) {
+const t = Math.min(1, (now - startTime) / duration);
+const ease = 1 - Math.pow(1 - t, 3);
+const lat = startLat + (targetLat - startLat) * ease;
+const lng = startLng + (targetLng - startLng) * ease;
 
 marker.setLatLng([lat, lng]);
 accuracyCircle.setLatLng([lat, lng]);
+accuracyCircle.setRadius(Math.max(3, targetAcc));
 
-if (autoFollow) {
-map.panTo([lat, lng], { animate: false });
-}
-
-if (t >= 1) {
-glide.active = false;
-rafId = null;
-} else {
-rafId = requestAnimationFrame(stepGlide);
+if (t < 1) {
+requestAnimationFrame(step);
+} else if (autoFollow) {
+map.panTo([targetLat, targetLng], { animate: true, duration: 0.35 });
 }
 }
-
-function startGlide(toLat, toLng, heading) {
-const cur = marker.getLatLng();
-glide.active = true;
-glide.startTime = performance.now();
-glide.fromLat = cur.lat;
-glide.fromLng = cur.lng;
-glide.toLat = toLat;
-glide.toLng = toLng;
-glide.heading = heading;
-
-if (!rafId) {
-rafId = requestAnimationFrame(stepGlide);
-}
+requestAnimationFrame(step);
 }
 
-// ---------------------------------------------------------
-// 4. Telemetry Processing & Rate-Limited Nominatim Geocoding
-// ---------------------------------------------------------
-function computeBearing(lat1, lon1, lat2, lon2) {
-const toRad = (d) => (d * Math.PI) / 180;
-const toDeg = (r) => (r * 180) / Math.PI;
-const dLon = toRad(lon2 - lon1);
-const y = Math.sin(dLon) * Math.cos(toRad(lat2));
-const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) -
-Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
-return Math.round((toDeg(Math.atan2(y, x)) + 360) % 360);
-}
-
-async function updateStreetAddress(lat, lng) {
+// Throttled Arabic Reverse Geocoding (Nominatim)
+async function updateArabicAddress(lat, lng) {
 const now = Date.now();
-// Rate-limit: at most once every 8 seconds and only if moved >= 30 meters
-if (now - lastGeocodeTime < 8000) return;
-if (lastGeocodeCoords && map.distance(lastGeocodeCoords, [lat, lng]) < 30) return;
-
+if (now - lastGeocodeTime < 10000 && lastGeocodePos) {
+const moved = map ? map.distance(lastGeocodePos, [lat, lng]) : 0;
+if (moved < 15) return;
+}
 lastGeocodeTime = now;
-lastGeocodeCoords = [lat, lng];
+lastGeocodePos = [lat, lng];
 
-const controller = new AbortController();
-const tid = setTimeout(() => controller.abort(), 3000);
 try {
-const res = await fetch(
-`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=ar`,
-{ signal: controller.signal }
-);
-clearTimeout(tid);
+const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&accept-language=ar`;
+const res = await fetchWithTimeout(url, {}, 3000);
 if (!res.ok) return;
 const data = await res.json();
 if (data && data.address) {
-const road = data.address.road || data.address.pedestrian || "";
-const district = data.address.suburb || data.address.neighbourhood || data.address.city_district || data.address.city || "";
-const formatted = [road, district].filter(Boolean).join("، ");
-if (formatted) {
-document.getElementById("addressTitle").textContent = formatted;
+const a = data.address;
+const parts = [a.road || a.pedestrian || a.neighbourhood, a.suburb || a.district, a.city || a.town || a.state].filter(Boolean);
+if (parts.length > 0) {
+document.getElementById("addressText").textContent = parts.slice(0, 3).join("، ");
 }
 }
 } catch (e) {
-clearTimeout(tid);
+// Keep previous address silently
 }
 }
 
-function updateBattery(raw) {
-const textEl = document.getElementById("batteryText");
-const fillEl = document.getElementById("batteryFill");
-if (raw === undefined || raw === null || isNaN(raw)) return;
+function applyTelemetryData(data) {
+if (!data || typeof data.lat !== "number" || typeof data.lng !== "number") return;
 
-let pct = Number(raw);
-if (pct > 0 && pct <= 1) pct = Math.round(pct * 100);
-else pct = Math.min(100, Math.max(0, Math.round(pct)));
+const lat = Number(data.lat.toFixed(6));
+const lng = Number(data.lng.toFixed(6));
+const acc = typeof data.acc === "number" ? Number(data.acc.toFixed(1)) : 0.5;
 
-textEl.textContent = `${pct}%`;
-fillEl.style.width = `${pct}%`;
+currentPos = { lat, lng };
+animateMarkerTo(lat, lng, acc);
+updateArabicAddress(lat, lng);
 
-if (pct <= 20) {
-textEl.style.color = "#dc2626";
-fillEl.style.background = "#ef4444";
-} else if (pct <= 50) {
-textEl.style.color = "#d97706";
-fillEl.style.background = "#f59e0b";
+// Update HUD Text
+document.getElementById("deviceTitle").textContent = deviceId;
+document.getElementById("coordsText").textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+document.getElementById("accuracyText").textContent = acc < 1 ? `${Math.round(acc * 100)} سم` : `${acc} م`;
+
+// Speed (m/s -> km/h)
+const speedKmh = typeof data.speed === "number" && data.speed >= 0 ? Math.round(data.speed * 3.6) : 0;
+document.getElementById("speedText").textContent = `${speedKmh} كم/س`;
+
+// Battery (supports 0..1 float from Shortcuts or 0..100 int)
+if (typeof data.battery === "number") {
+const pct = data.battery <= 1 ? Math.round(data.battery * 100) : Math.round(data.battery);
+document.getElementById("batteryText").textContent = `${pct}%`;
+}
+
+// Update External Google Maps Directions URL
+document.getElementById("directionsBtn").href = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+
+// Signal Age
+if (data.timestamp) {
+const ageSec = Math.max(0, Math.round((Date.now() - new Date(data.timestamp).getTime()) / 1000));
+const badge = document.getElementById("signalAgeBadge");
+if (isNaN(ageSec) || ageSec < 15) {
+badge.textContent = "مباشر الآن";
+badge.className = "shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-extrabold text-emerald-700";
+} else if (ageSec < 3600) {
+badge.textContent = `منذ ${Math.floor(ageSec / 60) || 1} د`;
+badge.className = "shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-extrabold text-amber-700";
 } else {
-textEl.style.color = "#059669";
-fillEl.style.background = "#10b981";
-}
-}
-
-function processIncomingPoint(payload) {
-if (!payload) return;
-// Support both `devices/device_94x72m` and `devices/device_94x72m/live`
-const data = payload.live && typeof payload.live.lat === "number" ? payload.live : payload;
-if (typeof data.lat !== "number" || typeof data.lng !== "number") return;
-
-const lat = data.lat;
-const lng = data.lng;
-const acc = typeof data.accuracy === "number"
-? Number(Math.max(SUB_METER_PRECISION, data.accuracy).toFixed(2))
-: SUB_METER_PRECISION;
-const accCm = Math.round(acc * 100);
-const nowMs = Date.now();
-
-let heading = typeof data.heading === "number" ? Math.round(data.heading) : glide.heading;
-let speedKmh = typeof data.speed === "number" ? Math.round(data.speed * 3.6) : 0;
-let stepDist = 0;
-
-if (lastCoords) {
-stepDist = map.distance(lastCoords, [lat, lng]);
-if (stepDist >= 0.05) {
-if (typeof data.heading !== "number") {
-heading = computeBearing(lastCoords[0], lastCoords[1], lat, lng);
-}
-if (typeof data.speed !== "number" && lastUpdateMs > 0) {
-const dt = Math.max(0.1, (nowMs - lastUpdateMs) / 1000);
-speedKmh = Math.min(240, Math.round((stepDist / dt) * 3.6));
+badge.textContent = `منذ ${Math.floor(ageSec / 3600)} س`;
+badge.className = "shrink-0 rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-extrabold text-slate-600";
 }
 }
 }
 
-// Smooth 100ms glide & heading update
-startGlide(lat, lng, heading);
-marker.setIcon(createBeaconIcon(heading));
-accuracyCircle.setRadius(acc);
-
-// Record 15-point breadcrumb trail for movements >= 20cm (0.20m)
-if (!lastCoords || stepDist >= MIN_TRAIL_STEP_M) {
-trailPoints.push([lat, lng]);
-if (trailPoints.length > 15) trailPoints.shift();
-trailPolyline.setLatLngs(trailPoints);
-}
-
-if (!lastCoords && autoFollow) {
-map.setView([lat, lng], 19);
-}
-
-lastCoords = [lat, lng];
-lastUpdateMs = nowMs;
-
-// Update Top HUD Pills
-document.getElementById("hudBearing").textContent = `${String(heading).padStart(3, "0")}°`;
-document.getElementById("compassArrow").style.transform = `rotate(${heading}deg)`;
-document.getElementById("hudSpeed").textContent = `${speedKmh} km/h`;
-document.getElementById("hudSignal").textContent = "0.1s";
-
-// Update Bottom Find My Card
-if (data.name) {
-document.getElementById("deviceNameDisplay").textContent = data.name;
-}
-document.getElementById("accuracyBadge").textContent = `±${acc.toFixed(2)}m / ${accCm}cm`;
-document.getElementById("coordsVal").textContent = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-document.getElementById("openMapsBtn").href = `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lng.toFixed(6)}`;
-
-const timeStr = new Date().toLocaleTimeString("ar-SA", {
-hour: "2-digit",
-minute: "2-digit",
-second: "2-digit"
-});
-document.getElementById("lastUpdateText").textContent = `آخر تحديث: ${timeStr} • ${deviceId}`;
-
-if (data.battery !== undefined) updateBattery(data.battery);
-
-// Pulse status dot briefly
-const dot = document.getElementById("statusDot");
-dot.classList.add("pulse");
-setTimeout(() => dot.classList.remove("pulse"), 90);
-
-updateStreetAddress(lat, lng);
-}
-
-// ---------------------------------------------------------
-// 5. Resilient Firebase Realtime Database Connection
-// ---------------------------------------------------------
-async function connectFirebase() {
-const dot = document.getElementById("statusDot");
-const statusText = document.getElementById("statusText");
-document.getElementById("lastUpdateText").textContent = `المعرّف: ${deviceId} • بانتظار الإشارة`;
+// =========================================================
+// 6. FIREBASE RTDB POLLING (1.5s CLEAN LOOP)
+// =========================================================
+async function fetchDeviceFromCloud() {
+if (!isUnlocked || isFetchingCloud || isBroadcasting) return;
+isFetchingCloud = true;
+const cleanUrl = dbUrl.replace(/\/+$/, "");
 
 try {
-if (unsubscribeDevice) { unsubscribeDevice(); unsubscribeDevice = null; }
-if (unsubscribePin) { unsubscribePin(); unsubscribePin = null; }
-if (firebaseAppInstance) {
-await deleteApp(firebaseAppInstance).catch(() => {});
-firebaseAppInstance = null;
-}
+const res = await fetchWithTimeout(`${cleanUrl}/devices/${deviceId}.json`, { cache: "no-store" }, 2500);
+if (!res.ok) throw new Error("HTTP " + res.status);
+const data = await res.json();
 
-firebaseAppInstance = initializeApp({ databaseURL: dbUrl }, "live_gps_" + Date.now());
-firebaseDbInstance = getDatabase(firebaseAppInstance);
+document.getElementById("liveStatusDot").className = "h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse";
+document.getElementById("statusTitle").textContent = "متصل بالسحابة";
 
-// Connection State Monitor
-onValue(ref(firebaseDbInstance, ".info/connected"), (snap) => {
-if (snap.val() === true) {
-dot.classList.add("online");
-statusText.textContent = "متصل بالسحابة • 10Hz";
+if (data && typeof data.lat === "number") {
+document.getElementById("statusSubtitle").textContent = `مزامنة حية • ${deviceId}`;
+applyTelemetryData(data);
 } else {
-dot.classList.remove("online");
-statusText.textContent = "وضع الاستعداد";
+document.getElementById("statusSubtitle").textContent = "بانتظار أول إشارة من الجهاز...";
 }
-}, () => {
-dot.classList.remove("online");
-statusText.textContent = "وضع محلي";
-});
-
-// Listen to security/pin silently (never crashes if rules restrict access)
-unsubscribePin = onValue(ref(firebaseDbInstance, "security/pin"), (snap) => {
-const val = snap.val();
-if (val === null) {
-set(ref(firebaseDbInstance, "security/pin"), DEFAULT_PIN).catch(() => {});
-} else if (/^\d{4}$/.test(String(val).trim())) {
-currentPin = String(val).trim();
-localStorage.setItem("gps_pin", currentPin);
-}
-}, () => {});
-
-// Listen to devices/device_94x72m in real time
-unsubscribeDevice = onValue(ref(firebaseDbInstance, `devices/${deviceId}`), (snap) => {
-const val = snap.val();
-if (val) processIncomingPoint(val);
-}, () => {
-statusText.textContent = "تحقق من قواعد Firebase";
-});
-
 } catch (err) {
-dot.classList.remove("online");
-statusText.textContent = "وضع محلي جاهز";
+document.getElementById("liveStatusDot").className = "h-2.5 w-2.5 rounded-full bg-amber-500";
+document.getElementById("statusTitle").textContent = "إعادة الاتصال...";
+document.getElementById("statusSubtitle").textContent = "تحقق من الشبكة";
+} finally {
+isFetchingCloud = false;
 }
 }
 
-// ---------------------------------------------------------
-// 6. UI Controls (Map Toggle, 10Hz Simulation, Recenter, Settings)
-// ---------------------------------------------------------
-document.getElementById("layerToggleBtn").addEventListener("click", function () {
-isSatellite = !isSatellite;
-const icon = document.getElementById("layerIcon");
-const label = document.getElementById("layerLabel");
-
-if (isSatellite) {
-if (map.hasLayer(activeStandardLayer)) map.removeLayer(activeStandardLayer);
-satelliteHybridGroup.addTo(map);
-this.classList.add("active");
-icon.textContent = "🗺️";
-label.textContent = "خريطة عادية";
-showToast("تم التبديل إلى القمر الصناعي");
-} else {
-if (map.hasLayer(satelliteHybridGroup)) map.removeLayer(satelliteHybridGroup);
-activeStandardLayer.addTo(map);
-this.classList.remove("active");
-icon.textContent = "🛰️";
-label.textContent = "قمر صناعي";
-showToast("تم التبديل إلى الخريطة العادية");
+function startCloudPolling() {
+if (pollTimer) clearInterval(pollTimer);
+fetchDeviceFromCloud();
+pollTimer = setInterval(fetchDeviceFromCloud, 1500);
 }
-setTimeout(() => map.invalidateSize(), 40);
+
+// =========================================================
+// 7. BUILT-IN LIVE GPS BROADCASTER ("بث موقعي لايف")
+// =========================================================
+async function enableWakeLock() {
+if ("wakeLock" in navigator) {
+try {
+wakeLock = await navigator.wakeLock.request("screen");
+} catch (e) {}
+}
+}
+
+function disableWakeLock() {
+if (wakeLock) {
+wakeLock.release().catch(() => {});
+wakeLock = null;
+}
+}
+
+document.addEventListener("visibilitychange", () => {
+if (document.visibilityState === "visible" && isBroadcasting) {
+enableWakeLock();
+}
 });
 
-// Clean 10Hz Simulation Toggle
-document.getElementById("simulateBtn").addEventListener("click", function () {
-const btnText = document.getElementById("simBtnText");
-if (simInterval) {
-clearInterval(simInterval);
-simInterval = null;
-this.classList.remove("sim-running");
-btnText.textContent = "محاكاة 10Hz";
-showToast("تم إيقاف المحاكاة");
+async function transmitGpsPosition(pos) {
+const now = Date.now();
+if (now - lastPushMs < 1600) return;
+lastPushMs = now;
+
+const c = pos.coords;
+const payload = {
+lat: Number(c.latitude.toFixed(6)),
+lng: Number(c.longitude.toFixed(6)),
+acc: c.accuracy ? Number(c.accuracy.toFixed(1)) : 1.0,
+speed: typeof c.speed === "number" && c.speed >= 0 ? Number(c.speed.toFixed(2)) : 0,
+battery: deviceBattery !== null ? deviceBattery : 100,
+timestamp: new Date().toISOString()
+};
+
+// Update local HUD instantly
+applyTelemetryData(payload);
+
+const cleanUrl = dbUrl.replace(/\/+$/, "");
+try {
+const res = await fetchWithTimeout(`${cleanUrl}/devices/${deviceId}.json`, {
+method: "PUT",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify(payload)
+}, 2500);
+
+if (res.ok) {
+packetCount++;
+document.getElementById("statusTitle").textContent = "بث مباشر نشط 🔴";
+document.getElementById("statusSubtitle").textContent = `تم إرسال ${packetCount} تحديث • دقة ${payload.acc}م`;
+}
+} catch (err) {
+document.getElementById("statusSubtitle").textContent = "محاولة إرسال الإحداثيات...";
+}
+}
+
+function startLiveBroadcast() {
+if (!("geolocation" in navigator)) {
+showToast("متصفحك لا يدعم تحديد الموقع GPS");
 return;
 }
 
-this.classList.add("sim-running");
-btnText.textContent = "إيقاف";
-showToast("محاكاة حية 10Hz بدقة 50cm");
-
-const tick = () => {
-simAngle += 0.025;
-simLat += Math.cos(simAngle) * 0.0000072;
-simLng -= Math.sin(simAngle) * 0.0000072;
-processIncomingPoint({
-lat: Number(simLat.toFixed(6)),
-lng: Number(simLng.toFixed(6)),
-accuracy: 0.50,
-battery: 94
-});
-};
-
-tick();
-simInterval = setInterval(tick, 100);
-});
-
-// Recenter Camera
-document.getElementById("recenterBtn").addEventListener("click", () => {
+isBroadcasting = true;
 autoFollow = true;
-const target = lastCoords || [DEFAULT_LAT, DEFAULT_LNG];
-map.flyTo(target, 19, { duration: 0.5 });
-showToast("تم توسيط الخريطة على الهدف");
+packetCount = 0;
+lastPushMs = 0;
+updateFollowButtonUI();
+
+const btn = document.getElementById("broadcastBtn");
+btn.classList.add("btn-broadcast-active");
+document.getElementById("broadcastIcon").textContent = "⏹️";
+document.getElementById("broadcastText").textContent = "إيقاف البث المباشر";
+document.getElementById("liveStatusDot").className = "h-2.5 w-2.5 rounded-full bg-rose-500 animate-ping";
+
+enableWakeLock();
+showToast("بدأ البث المباشر • ستبقى الشاشة نشطة أثناء الحركة");
+
+watchId = navigator.geolocation.watchPosition(
+transmitGpsPosition,
+(err) => {
+if (err.code === 1) {
+showToast("يرجى السماح بصلاحية الموقع من إعدادات المتصفح");
+stopLiveBroadcast();
+} else {
+showToast("جاري التقاط إشارة GPS عالية الدقة...");
+}
+},
+{
+enableHighAccuracy: true,
+maximumAge: 0,
+timeout: 10000
+}
+);
+}
+
+function stopLiveBroadcast() {
+isBroadcasting = false;
+if (watchId !== null) {
+navigator.geolocation.clearWatch(watchId);
+watchId = null;
+}
+disableWakeLock();
+
+const btn = document.getElementById("broadcastBtn");
+btn.classList.remove("btn-broadcast-active");
+document.getElementById("broadcastIcon").textContent = "📡";
+document.getElementById("broadcastText").textContent = "بث موقعي لايف";
+document.getElementById("liveStatusDot").className = "h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse";
+document.getElementById("statusTitle").textContent = "متصل بالسحابة";
+showToast("تم إيقاف البث المباشر");
+}
+
+document.getElementById("broadcastBtn").addEventListener("click", () => {
+if (isBroadcasting) stopLiveBroadcast();
+else startLiveBroadcast();
 });
 
-// Settings Modal
+// =========================================================
+// 8. SETTINGS MODAL LOGIC
+// =========================================================
 const settingsModal = document.getElementById("settingsModal");
+
 document.getElementById("openSettingsBtn").addEventListener("click", () => {
-document.getElementById("dbUrlInput").value = dbUrl;
-document.getElementById("deviceIdInput").value = deviceId;
-document.getElementById("cloudPinInput").value = currentPin;
-settingsModal.classList.add("open");
+document.getElementById("cfgDbUrl").value = dbUrl;
+document.getElementById("cfgDeviceId").value = deviceId;
+document.getElementById("cfgNewPin").value = "";
+settingsModal.classList.remove("hidden");
+settingsModal.classList.add("flex");
 });
 
 document.getElementById("closeSettingsBtn").addEventListener("click", () => {
-settingsModal.classList.remove("open");
+settingsModal.classList.add("hidden");
+settingsModal.classList.remove("flex");
 });
 
 document.getElementById("saveSettingsBtn").addEventListener("click", async () => {
-const newUrl = document.getElementById("dbUrlInput").value.trim().replace(/\/+$/, "");
-const newId = document.getElementById("deviceIdInput").value.trim();
-const newPin = document.getElementById("cloudPinInput").value.trim();
+const newUrl = document.getElementById("cfgDbUrl").value.trim().replace(/\/+$/, "");
+const newDev = document.getElementById("cfgDeviceId").value.trim();
+const newPin = document.getElementById("cfgNewPin").value.trim();
 
-if (!newUrl || !newId) {
-showToast("يرجى إدخال الرابط ومعرّف الجهاز");
-return;
-}
-if (!/^\d{4}$/.test(newPin)) {
-showToast("رمز الدخول يجب أن يكون 4 أرقام");
-return;
-}
-
+if (newUrl) {
 dbUrl = newUrl;
-deviceId = newId;
-currentPin = newPin;
 localStorage.setItem("gps_db_url", dbUrl);
-localStorage.setItem("gps_device_id", deviceId);
-localStorage.setItem("gps_pin", currentPin);
-
-trailPoints = [];
-trailPolyline.setLatLngs([]);
-lastCoords = null;
-settingsModal.classList.remove("open");
-
-await connectFirebase();
-
-if (firebaseDbInstance) {
-set(ref(firebaseDbInstance, "security/pin"), newPin)
-.then(() => showToast("تم الحفظ وتحديث السحابة بنجاح"))
-.catch(() => showToast("تم الحفظ محلياً"));
 }
+if (newDev) {
+deviceId = newDev;
+localStorage.setItem("gps_device_id", deviceId);
+}
+
+if (newPin) {
+if (!/^\d{4}$/.test(newPin)) {
+showToast("رمز الدخول يجب أن يكون 4 أرقام بالضبط");
+return;
+}
+try {
+const res = await fetchWithTimeout(`${dbUrl}/security/pin.json`, {
+method: "PUT",
+headers: { "Content-Type": "application/json" },
+body: JSON.stringify(newPin)
+}, 2500);
+if (res.ok) {
+cloudPin = newPin;
+localStorage.setItem("gps_cached_pin", cloudPin);
+showToast("تم تحديث الرمز السحابي وحفظ الإعدادات");
+} else {
+showToast("تعذر تحديث الرمز في السحابة، تحقق من القواعد");
+}
+} catch (e) {
+showToast("تعذر الاتصال بالسحابة لتحديث الرمز");
+}
+} else {
+showToast("تم حفظ إعدادات الربط بنجاح");
+}
+
+settingsModal.classList.add("hidden");
+settingsModal.classList.remove("flex");
+hasInitialFix = false;
+fetchDeviceFromCloud();
 });
 
-// Start Firebase Listener
-connectFirebase();
+document.getElementById("lockNowBtn").addEventListener("click", () => {
+settingsModal.classList.add("hidden");
+settingsModal.classList.remove("flex");
+isUnlocked = false;
+enteredPin = "";
+updatePinDots();
+const lockScreen = document.getElementById("lockScreen");
+lockScreen.style.display = "flex";
+requestAnimationFrame(() => {
+lockScreen.style.opacity = "1";
+});
+});
+
+// =========================================================
+// 9. BOOTSTRAP
+// =========================================================
+window.addEventListener("load", () => {
+initMap();
+syncCloudPin();
+});
+})();
 </script>
 </body>
 </html>
