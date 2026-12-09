@@ -4,33 +4,34 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="Find My Live" />
-<meta name="theme-color" content="#090d16" />
-<title>نظام التتبع المباشر | Dark Obsidian HUD</title>
+<meta name="theme-color" content="#f8fafc" />
+<title>نظام التتبع المباشر | Light Glassmorphism HUD</title>
 
-<!-- Google Fonts: Cairo & JetBrains Mono for HUD Telemetry -->
+<!-- Google Fonts: Cairo & JetBrains Mono -->
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
 
-<!-- Leaflet CSS -->
+<!-- Open-Source Leaflet CSS (100% Free, No API Key) -->
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
 
 <style>
 :root {
---bg-obsidian: #090d16;
---glass-dark: rgba(15, 22, 36, 0.78);
---glass-elevated: rgba(20, 29, 46, 0.88);
---border-subtle: rgba(148, 163, 184, 0.16);
---border-glow: rgba(56, 189, 248, 0.35);
---accent-cyan: #38bdf8;
---accent-blue: #0a84ff;
+--bg-light: #f1f5f9;
+--glass-light: rgba(255, 255, 255, 0.80);
+--glass-elevated: rgba(255, 255, 255, 0.90);
+--border-light: rgba(255, 255, 255, 0.95);
+--border-subtle: rgba(15, 23, 42, 0.09);
+--accent-blue: #007aff;
+--accent-indigo: #2563eb;
 --accent-emerald: #10b981;
 --accent-crimson: #ef4444;
 --accent-amber: #f59e0b;
---text-primary: #f8fafc;
---text-secondary: #94a3b8;
+--text-primary: #0f172a;
+--text-secondary: #475569;
+--text-muted: #64748b;
 --font-ar: 'Cairo', -apple-system, BlinkMacSystemFont, sans-serif;
 --font-mono: 'JetBrains Mono', monospace;
 }
@@ -47,31 +48,31 @@ html, body {
 width: 100%;
 height: 100%;
 overflow: hidden;
-background-color: var(--bg-obsidian);
+background-color: var(--bg-light);
 color: var(--text-primary);
 }
 
-/* Fullscreen Interactive Map */
+/* Fullscreen Open-Source Map */
 #map {
 position: fixed;
 inset: 0;
 width: 100%;
 height: 100%;
 z-index: 1;
-background: #0b1120;
+background: #e2e8f0;
 }
 
-/* Tactical HUD Corner Reticles (Subtle Visual Framing) */
+/* Subtle Light HUD Frame */
 .hud-frame {
 position: fixed;
 inset: 8px;
 pointer-events: none;
 z-index: 500;
 border-radius: 22px;
-box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.08);
+box-shadow: inset 0 0 0 1px rgba(15, 23, 42, 0.06);
 }
 
-/* Main UI Layer */
+/* Main Floating UI Overlay */
 #uiLayer {
 position: fixed;
 inset: 0;
@@ -80,19 +81,19 @@ pointer-events: none;
 display: flex;
 flex-direction: column;
 justify-content: space-between;
-padding: calc(env(safe-area-inset-top, 12px) + 8px) 14px calc(env(safe-area-inset-bottom, 14px) + 8px) 14px;
+padding: calc(env(safe-area-inset-top, 10px) + 8px) 14px calc(env(safe-area-inset-bottom, 12px) + 8px) 14px;
 }
 
-.glass-dark {
-background: var(--glass-dark);
+.glass-light {
+background: var(--glass-light);
 backdrop-filter: blur(22px);
 -webkit-backdrop-filter: blur(22px);
-border: 1px solid var(--border-subtle);
-box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
+border: 1px solid var(--border-light);
+box-shadow: 0 10px 30px rgba(15, 23, 42, 0.10), 0 1px 3px rgba(15, 23, 42, 0.05);
 pointer-events: auto;
 }
 
-/* Top Tactical Bar */
+/* Top Bar */
 .top-bar {
 display: flex;
 align-items: center;
@@ -111,26 +112,26 @@ padding: 8px 14px;
 border-radius: 999px;
 font-size: 12.5px;
 font-weight: 700;
-border-color: rgba(56, 189, 248, 0.22);
+color: var(--text-primary);
 }
 
 .status-dot {
 width: 9px;
 height: 9px;
 border-radius: 50%;
-background: #64748b;
-transition: all 0.3s ease;
+background: #94a3b8;
+transition: all 0.25s ease;
 flex-shrink: 0;
 }
 
 .status-dot.online {
 background: var(--accent-emerald);
-box-shadow: 0 0 10px var(--accent-emerald), 0 0 0 4px rgba(16, 185, 129, 0.18);
+box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.22);
 }
 
 .status-dot.updating {
-background: var(--accent-cyan);
-box-shadow: 0 0 14px var(--accent-cyan), 0 0 0 7px rgba(56, 189, 248, 0.28);
+background: var(--accent-blue);
+box-shadow: 0 0 0 7px rgba(0, 122, 255, 0.28);
 }
 
 .top-controls {
@@ -145,11 +146,11 @@ justify-content: flex-end;
 width: 40px;
 height: 40px;
 border-radius: 14px;
-background: var(--glass-dark);
+background: var(--glass-light);
 backdrop-filter: blur(20px);
 -webkit-backdrop-filter: blur(20px);
-border: 1px solid var(--border-subtle);
-box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+border: 1px solid var(--border-light);
+box-shadow: 0 6px 20px rgba(15, 23, 42, 0.09);
 color: var(--text-primary);
 display: flex;
 align-items: center;
@@ -164,25 +165,25 @@ transform: scale(0.92);
 }
 
 .hud-icon-btn.active {
-background: rgba(56, 189, 248, 0.2);
-border-color: var(--accent-cyan);
-color: var(--accent-cyan);
-box-shadow: 0 0 16px rgba(56, 189, 248, 0.25);
+background: var(--accent-blue);
+border-color: var(--accent-blue);
+color: #ffffff;
+box-shadow: 0 6px 18px rgba(0, 122, 255, 0.30);
 }
 
-/* Map Switcher Pill (Clear Dual Map Toggle) */
+/* Dual-Map Switcher Pill */
 .map-switcher-btn {
 height: 40px;
 padding: 0 13px;
 border-radius: 14px;
-background: var(--glass-dark);
+background: var(--glass-light);
 backdrop-filter: blur(20px);
 -webkit-backdrop-filter: blur(20px);
-border: 1px solid rgba(56, 189, 248, 0.32);
-box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
-color: var(--accent-cyan);
+border: 1px solid var(--border-light);
+box-shadow: 0 6px 20px rgba(15, 23, 42, 0.09);
+color: var(--accent-blue);
 font-size: 12px;
-font-weight: 700;
+font-weight: 800;
 display: flex;
 align-items: center;
 gap: 6px;
@@ -196,12 +197,13 @@ transform: scale(0.95);
 }
 
 .map-switcher-btn.sat-active {
-background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(37, 99, 235, 0.28));
-border-color: #60a5fa;
+background: linear-gradient(135deg, #007aff, #2563eb);
+border-color: #007aff;
 color: #ffffff;
+box-shadow: 0 8px 20px rgba(0, 122, 255, 0.32);
 }
 
-/* Tactical Telemetry Strip (Floating under Top Bar) */
+/* Tactical Telemetry HUD Strip (Light Glass) */
 .telemetry-strip {
 display: flex;
 align-items: center;
@@ -215,22 +217,24 @@ pointer-events: none;
 
 .hud-chip {
 pointer-events: auto;
-background: rgba(11, 17, 30, 0.78);
-backdrop-filter: blur(16px);
--webkit-backdrop-filter: blur(16px);
-border: 1px solid rgba(148, 163, 184, 0.15);
+background: rgba(255, 255, 255, 0.84);
+backdrop-filter: blur(18px);
+-webkit-backdrop-filter: blur(18px);
+border: 1px solid rgba(255, 255, 255, 0.95);
+box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
 border-radius: 12px;
 padding: 5px 11px;
 display: flex;
 align-items: center;
 gap: 6px;
 font-size: 11.5px;
+font-weight: 600;
 color: var(--text-secondary);
 }
 
 .hud-chip strong {
 font-family: var(--font-mono);
-color: var(--accent-cyan);
+color: var(--accent-blue);
 font-size: 12px;
 direction: ltr;
 }
@@ -239,33 +243,33 @@ direction: ltr;
 display: inline-block;
 color: var(--accent-crimson);
 font-size: 12px;
-transition: transform 0.35s ease;
+transition: transform 0.2s ease;
 }
 
-/* Apple Find My Style Bottom Sheet Card */
+/* Apple Find My Style Light Bottom Card */
 .findmy-sheet {
 width: 100%;
 max-width: 540px;
 margin: 0 auto;
 border-radius: 28px;
-padding: 16px 18px 18px 18px;
+padding: 15px 18px 18px 18px;
 background: var(--glass-elevated);
-backdrop-filter: blur(26px);
--webkit-backdrop-filter: blur(26px);
-border: 1px solid rgba(255, 255, 255, 0.12);
-box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
+backdrop-filter: blur(28px);
+-webkit-backdrop-filter: blur(28px);
+border: 1px solid #ffffff;
+box-shadow: 0 20px 50px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.06);
 pointer-events: auto;
 display: flex;
 flex-direction: column;
-gap: 13px;
+gap: 12px;
 }
 
 .sheet-grabber {
 width: 38px;
 height: 4px;
 border-radius: 99px;
-background: rgba(148, 163, 184, 0.35);
-margin: -4px auto 2px auto;
+background: rgba(100, 116, 139, 0.28);
+margin: -3px auto 1px auto;
 }
 
 .device-header {
@@ -287,22 +291,22 @@ position: relative;
 width: 48px;
 height: 48px;
 border-radius: 50%;
-background: linear-gradient(145deg, #1e293b, #0f172a);
-border: 1.5px solid rgba(56, 189, 248, 0.45);
+background: linear-gradient(145deg, #eff6ff, #dbeafe);
+border: 1.5px solid rgba(0, 122, 255, 0.35);
 display: flex;
 align-items: center;
 justify-content: center;
 flex-shrink: 0;
-box-shadow: 0 0 20px rgba(56, 189, 248, 0.2);
+box-shadow: 0 6px 16px rgba(0, 122, 255, 0.15);
 }
 
 .device-avatar-ring {
 position: absolute;
 inset: -4px;
 border-radius: 50%;
-border: 1.5px solid var(--accent-cyan);
-opacity: 0.5;
-animation: avatarPulse 2.4s infinite ease-out;
+border: 1.5px solid var(--accent-blue);
+opacity: 0.45;
+animation: avatarPulse 2.2s infinite ease-out;
 }
 
 @keyframes avatarPulse {
@@ -323,7 +327,7 @@ gap: 7px;
 .device-title-row h2 {
 font-size: 16px;
 font-weight: 800;
-color: #ffffff;
+color: var(--text-primary);
 white-space: nowrap;
 overflow: hidden;
 text-overflow: ellipsis;
@@ -334,15 +338,16 @@ font-size: 10px;
 font-weight: 800;
 padding: 2px 7px;
 border-radius: 6px;
-background: rgba(16, 185, 129, 0.18);
-color: #34d399;
-border: 1px solid rgba(16, 185, 129, 0.35);
+background: rgba(16, 185, 129, 0.14);
+color: #059669;
+border: 1px solid rgba(16, 185, 129, 0.30);
 flex-shrink: 0;
 }
 
 .address-subtitle {
 font-size: 12.5px;
-color: #cbd5e1;
+font-weight: 600;
+color: #334155;
 margin-top: 2px;
 line-height: 1.35;
 display: -webkit-box;
@@ -353,18 +358,18 @@ overflow: hidden;
 
 .time-subtitle {
 font-size: 11px;
-color: var(--text-secondary);
+color: var(--text-muted);
 margin-top: 2px;
 }
 
-/* Battery Pill */
+/* Battery Pill (Light Theme) */
 .battery-pill {
 display: flex;
 flex-direction: column;
 align-items: center;
 justify-content: center;
-background: rgba(15, 23, 42, 0.85);
-border: 1px solid rgba(148, 163, 184, 0.18);
+background: rgba(241, 245, 249, 0.92);
+border: 1px solid rgba(203, 213, 225, 0.75);
 border-radius: 14px;
 padding: 7px 11px;
 min-width: 62px;
@@ -375,7 +380,7 @@ flex-shrink: 0;
 font-family: var(--font-mono);
 font-size: 13px;
 font-weight: 700;
-color: #34d399;
+color: #059669;
 direction: ltr;
 }
 
@@ -383,7 +388,7 @@ direction: ltr;
 width: 34px;
 height: 5px;
 border-radius: 99px;
-background: rgba(148, 163, 184, 0.25);
+background: rgba(148, 163, 184, 0.30);
 margin-top: 4px;
 overflow: hidden;
 }
@@ -396,7 +401,7 @@ border-radius: 99px;
 transition: width 0.4s ease, background 0.4s ease;
 }
 
-/* Telemetry Grid inside Find My Card */
+/* Sub-meter 50cm & 6-Decimal Coordinates Telemetry Grid */
 .telemetry-grid {
 display: grid;
 grid-template-columns: repeat(3, 1fr);
@@ -404,8 +409,8 @@ gap: 8px;
 }
 
 .tele-box {
-background: rgba(9, 13, 22, 0.65);
-border: 1px solid rgba(148, 163, 184, 0.12);
+background: rgba(248, 250, 252, 0.92);
+border: 1px solid rgba(226, 232, 240, 0.95);
 border-radius: 14px;
 padding: 8px 6px;
 text-align: center;
@@ -413,15 +418,16 @@ text-align: center;
 
 .tele-label {
 font-size: 10.5px;
-color: var(--text-secondary);
+font-weight: 600;
+color: var(--text-muted);
 margin-bottom: 2px;
 }
 
 .tele-val {
 font-family: var(--font-mono);
-font-size: 12px;
+font-size: 11.5px;
 font-weight: 700;
-color: #f1f5f9;
+color: var(--text-primary);
 direction: ltr;
 }
 
@@ -452,31 +458,31 @@ transform: scale(0.96);
 }
 
 .fm-btn-directions {
-background: linear-gradient(135deg, #0a84ff, #2563eb);
+background: linear-gradient(135deg, #007aff, #2563eb);
 color: #ffffff;
-box-shadow: 0 8px 22px rgba(10, 132, 255, 0.35);
+box-shadow: 0 8px 20px rgba(0, 122, 255, 0.28);
 }
 
 .fm-btn-secondary {
-background: rgba(255, 255, 255, 0.08);
-color: #f8fafc;
-border: 1px solid rgba(255, 255, 255, 0.12);
+background: rgba(241, 245, 249, 0.95);
+color: var(--text-primary);
+border: 1px solid rgba(203, 213, 225, 0.85);
 }
 
 .fm-btn-sim {
-background: rgba(239, 68, 68, 0.16);
-color: #fca5a5;
-border: 1px solid rgba(239, 68, 68, 0.35);
+background: rgba(254, 226, 226, 0.85);
+color: #dc2626;
+border: 1px solid rgba(252, 165, 165, 0.85);
 }
 
 .fm-btn-sim.running {
 background: #ef4444;
 color: #ffffff;
 border-color: #ef4444;
-box-shadow: 0 0 18px rgba(239, 68, 68, 0.45);
+box-shadow: 0 6px 18px rgba(239, 68, 68, 0.35);
 }
 
-/* Glowing Tactical Target Marker on Map */
+/* High-Contrast Target Beacon Marker on Map */
 .target-beacon {
 position: relative;
 width: 54px;
@@ -484,7 +490,6 @@ height: 54px;
 display: flex;
 align-items: center;
 justify-content: center;
-transition: transform 0.35s ease;
 }
 
 .beacon-radar {
@@ -492,8 +497,8 @@ position: absolute;
 width: 54px;
 height: 54px;
 border-radius: 50%;
-background: radial-gradient(circle, rgba(56, 189, 248, 0.42) 0%, rgba(239, 68, 68, 0.15) 60%, transparent 75%);
-animation: beaconWave 2s infinite ease-out;
+background: radial-gradient(circle, rgba(0, 122, 255, 0.42) 0%, rgba(239, 68, 68, 0.16) 60%, transparent 75%);
+animation: beaconWave 1.8s infinite ease-out;
 }
 
 .beacon-core {
@@ -501,9 +506,9 @@ position: relative;
 width: 20px;
 height: 20px;
 border-radius: 50%;
-background: #0a84ff;
+background: #007aff;
 border: 3px solid #ffffff;
-box-shadow: 0 0 16px #38bdf8, 0 2px 8px rgba(0, 0, 0, 0.6);
+box-shadow: 0 0 12px rgba(0, 122, 255, 0.65), 0 2px 8px rgba(15, 23, 42, 0.35);
 z-index: 2;
 }
 
@@ -518,7 +523,7 @@ border-left: 7px solid transparent;
 border-right: 7px solid transparent;
 border-bottom: 12px solid #ef4444;
 z-index: 3;
-filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.9));
+filter: drop-shadow(0 1px 3px rgba(15, 23, 42, 0.35));
 }
 
 @keyframes beaconWave {
@@ -526,12 +531,12 @@ filter: drop-shadow(0 0 4px rgba(239, 68, 68, 0.9));
 100% { transform: scale(1.45); opacity: 0; }
 }
 
-/* Dark Obsidian PIN Security Gate */
+/* Light Glassmorphism PIN Security Gate */
 #pinGate {
 position: fixed;
 inset: 0;
 z-index: 9999;
-background: radial-gradient(circle at top, #131c31 0%, #070a12 100%);
+background: radial-gradient(circle at top, #ffffff 0%, #e2e8f0 100%);
 display: flex;
 flex-direction: column;
 align-items: center;
@@ -543,23 +548,23 @@ pointer-events: auto;
 .pin-card {
 width: 100%;
 max-width: 335px;
-background: rgba(17, 24, 39, 0.85);
+background: rgba(255, 255, 255, 0.90);
 backdrop-filter: blur(24px);
 -webkit-backdrop-filter: blur(24px);
-border: 1px solid rgba(56, 189, 248, 0.22);
+border: 1px solid #ffffff;
 border-radius: 30px;
 padding: 26px 20px;
-box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75);
+box-shadow: 0 20px 50px rgba(15, 23, 42, 0.12);
 text-align: center;
 }
 
 .pin-badge {
 display: inline-block;
-background: rgba(56, 189, 248, 0.14);
-color: var(--accent-cyan);
-border: 1px solid rgba(56, 189, 248, 0.28);
+background: rgba(0, 122, 255, 0.10);
+color: var(--accent-blue);
+border: 1px solid rgba(0, 122, 255, 0.22);
 font-size: 11px;
-font-weight: 700;
+font-weight: 800;
 padding: 4px 12px;
 border-radius: 999px;
 margin-bottom: 12px;
@@ -568,13 +573,13 @@ margin-bottom: 12px;
 .pin-card h1 {
 font-size: 20px;
 font-weight: 800;
-color: #ffffff;
+color: var(--text-primary);
 margin-bottom: 4px;
 }
 
 .pin-card p {
 font-size: 13px;
-color: var(--text-secondary);
+color: var(--text-muted);
 margin-bottom: 20px;
 }
 
@@ -590,21 +595,21 @@ direction: ltr;
 width: 14px;
 height: 14px;
 border-radius: 50%;
-border: 2px solid rgba(148, 163, 184, 0.35);
+border: 2px solid #cbd5e1;
 transition: all 0.2s ease;
 }
 
 .pin-dot.filled {
-background: var(--accent-cyan);
-border-color: var(--accent-cyan);
-box-shadow: 0 0 12px var(--accent-cyan);
+background: var(--accent-blue);
+border-color: var(--accent-blue);
+box-shadow: 0 0 10px rgba(0, 122, 255, 0.45);
 transform: scale(1.15);
 }
 
 .pin-dot.error {
 background: var(--accent-crimson);
 border-color: var(--accent-crimson);
-box-shadow: 0 0 12px var(--accent-crimson);
+box-shadow: 0 0 10px rgba(239, 68, 68, 0.45);
 }
 
 .keypad {
@@ -617,28 +622,29 @@ direction: ltr;
 .key-btn {
 height: 54px;
 border-radius: 16px;
-border: 1px solid rgba(255, 255, 255, 0.08);
-background: rgba(30, 41, 59, 0.72);
+border: 1px solid #e2e8f0;
+background: #ffffff;
+box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
 font-family: var(--font-mono);
 font-size: 20px;
 font-weight: 700;
-color: #f8fafc;
+color: var(--text-primary);
 cursor: pointer;
 transition: all 0.14s ease;
 }
 
 .key-btn:active {
-background: rgba(56, 189, 248, 0.25);
-border-color: var(--accent-cyan);
+background: #eff6ff;
+border-color: var(--accent-blue);
 transform: scale(0.95);
 }
 
-/* Dark Modals (Settings & History) */
+/* Light Glass Modals (Settings & History) */
 .modal-backdrop {
 position: fixed;
 inset: 0;
 z-index: 5000;
-background: rgba(3, 7, 18, 0.72);
+background: rgba(15, 23, 42, 0.35);
 backdrop-filter: blur(10px);
 -webkit-backdrop-filter: blur(10px);
 display: none;
@@ -655,15 +661,15 @@ display: flex;
 .modal-box {
 width: 100%;
 max-width: 420px;
-background: #111827;
-border: 1px solid rgba(56, 189, 248, 0.25);
+background: rgba(255, 255, 255, 0.96);
+border: 1px solid #ffffff;
 border-radius: 26px;
 padding: 20px;
-box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8);
+box-shadow: 0 25px 60px rgba(15, 23, 42, 0.18);
 max-height: 82vh;
 display: flex;
 flex-direction: column;
-color: #f8fafc;
+color: var(--text-primary);
 }
 
 .modal-header {
@@ -686,7 +692,7 @@ margin-bottom: 12px;
 display: block;
 font-size: 12px;
 font-weight: 700;
-color: #94a3b8;
+color: var(--text-secondary);
 margin-bottom: 5px;
 }
 
@@ -694,13 +700,13 @@ margin-bottom: 5px;
 width: 100%;
 height: 44px;
 border-radius: 13px;
-border: 1px solid rgba(148, 163, 184, 0.25);
+border: 1px solid #cbd5e1;
 padding: 0 12px;
 font-family: var(--font-mono);
 font-size: 12.5px;
 direction: ltr;
-background: #090d16;
-color: #38bdf8;
+background: #f8fafc;
+color: var(--accent-blue);
 }
 
 .modal-actions {
@@ -719,8 +725,8 @@ max-height: 50vh;
 }
 
 .history-item {
-background: #090d16;
-border: 1px solid rgba(148, 163, 184, 0.15);
+background: #f8fafc;
+border: 1px solid #e2e8f0;
 border-radius: 14px;
 padding: 10px 12px;
 display: flex;
@@ -731,20 +737,21 @@ cursor: pointer;
 }
 
 .history-item:hover {
-border-color: var(--accent-cyan);
+border-color: var(--accent-blue);
+background: #eff6ff;
 }
 
 .history-time {
 font-size: 12px;
 font-weight: 700;
-color: #f8fafc;
+color: var(--text-primary);
 display: block;
 }
 
 .history-coords {
 font-family: var(--font-mono);
 font-size: 11px;
-color: #94a3b8;
+color: var(--text-muted);
 direction: ltr;
 display: block;
 }
@@ -752,9 +759,9 @@ display: block;
 .history-meta {
 font-family: var(--font-mono);
 font-size: 11px;
-color: var(--accent-cyan);
-background: rgba(56, 189, 248, 0.12);
-border: 1px solid rgba(56, 189, 248, 0.25);
+color: var(--accent-blue);
+background: rgba(0, 122, 255, 0.10);
+border: 1px solid rgba(0, 122, 255, 0.22);
 padding: 4px 8px;
 border-radius: 8px;
 }
@@ -762,7 +769,7 @@ border-radius: 8px;
 .empty-history {
 text-align: center;
 padding: 28px 12px;
-color: #64748b;
+color: var(--text-muted);
 font-size: 13px;
 }
 
@@ -772,9 +779,8 @@ position: fixed;
 top: 115px;
 left: 50%;
 transform: translateX(-50%) translateY(-16px);
-background: rgba(15, 23, 42, 0.95);
-border: 1px solid rgba(56, 189, 248, 0.4);
-color: #38bdf8;
+background: rgba(15, 23, 42, 0.92);
+color: #ffffff;
 padding: 8px 16px;
 border-radius: 999px;
 font-size: 12px;
@@ -784,7 +790,7 @@ pointer-events: none;
 transition: all 0.25s ease;
 z-index: 6000;
 white-space: nowrap;
-box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+box-shadow: 0 10px 25px rgba(15, 23, 42, 0.2);
 }
 
 #toast.show {
@@ -795,11 +801,11 @@ transform: translateX(-50%) translateY(0);
 </head>
 <body>
 
-<!-- PIN Security Gate -->
+<!-- Light Glassmorphism PIN Security Gate -->
 <div id="pinGate">
 <div class="pin-card">
 <span class="pin-badge">الرمز الافتراضي: 1234</span>
-<h1>مركز التتبع التكتيكي</h1>
+<h1>نظام التتبع المباشر</h1>
 <p>أدخل رمز الحماية لفتح الخريطة الحية</p>
 <div class="pin-dots" id="pinDots">
 <div class="pin-dot"></div>
@@ -817,7 +823,7 @@ transform: translateX(-50%) translateY(0);
 <button type="button" class="key-btn" data-key="7">7</button>
 <button type="button" class="key-btn" data-key="8">8</button>
 <button type="button" class="key-btn" data-key="9">9</button>
-<button type="button" class="key-btn" data-key="clear" style="font-family:var(--font-ar);font-size:13px;color:#94a3b8;">مسح</button>
+<button type="button" class="key-btn" data-key="clear" style="font-family:var(--font-ar);font-size:13px;color:#64748b;">مسح</button>
 <button type="button" class="key-btn" data-key="0">0</button>
 <button type="button" class="key-btn" data-key="back" style="font-size:16px;">⌫</button>
 </div>
@@ -890,23 +896,23 @@ renderDots(false);
 <!-- Toast Alert -->
 <div id="toast">تم استلام إحداثيات جديدة</div>
 
-<!-- Fullscreen Map -->
+<!-- Fullscreen Open-Source Map -->
 <div id="map"></div>
 <div class="hud-frame"></div>
 
-<!-- Floating HUD & Find My UI -->
+<!-- Floating HUD & Apple Find My Light UI -->
 <div id="uiLayer">
 <div>
 <!-- Top Bar -->
 <div class="top-bar">
-<div class="status-pill glass-dark">
+<div class="status-pill glass-light">
 <span class="status-dot" id="statusDot"></span>
 <span id="statusText">جاري الربط السحابي...</span>
 </div>
 
 <div class="top-controls">
-<!-- Explicit Dual-Map Switcher -->
-<button type="button" class="map-switcher-btn" id="layerToggleBtn" title="تبديل الخريطة الداكنة / القمر الصناعي">
+<!-- 100% Free Open-Source Dual-Map Switcher -->
+<button type="button" class="map-switcher-btn" id="layerToggleBtn" title="تبديل الخريطة العادية / القمر الصناعي">
 <span id="layerIcon">🛰️</span>
 <span id="layerLabel">قمر صناعي</span>
 </button>
@@ -958,7 +964,7 @@ renderDots(false);
 </div>
 <div class="hud-chip">
 <span>الإشارة</span>
-<strong id="hudFreshness">--s</strong>
+<strong id="hudFreshness">0.1s</strong>
 </div>
 </div>
 </div>
@@ -971,7 +977,7 @@ renderDots(false);
 <div class="device-identity">
 <div class="device-avatar">
 <div class="device-avatar-ring"></div>
-<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#007aff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
 <rect x="5" y="2" width="14" height="20" rx="3" ry="3"></rect>
 <line x1="12" y1="18" x2="12.01" y2="18"></line>
 </svg>
@@ -979,7 +985,7 @@ renderDots(false);
 <div class="device-details">
 <div class="device-title-row">
 <h2 id="deviceNameDisplay">الجهاز المتصل</h2>
-<span class="live-tag" id="liveBadge">مباشر</span>
+<span class="live-tag" id="liveBadge">10Hz LIVE</span>
 </div>
 <div class="address-subtitle" id="addressTitle">جدة — بانتظار أول إشارة GPS...</div>
 <div class="time-subtitle" id="lastUpdateText">المعرّف: device_94x72m</div>
@@ -1054,7 +1060,7 @@ renderDots(false);
 <div class="modal-box">
 <div class="modal-header">
 <h3>سجل المسار الزمني</h3>
-<span style="font-size:12px;color:#38bdf8;font-weight:700;" id="historyCountBadge">0 نقطة</span>
+<span style="font-size:12px;color:#007aff;font-weight:800;" id="historyCountBadge">0 نقطة</span>
 </div>
 <div class="history-list" id="historyList">
 <div class="empty-history">لا توجد نقاط مسجلة في الجلسة الحالية بعد.</div>
@@ -1066,7 +1072,7 @@ renderDots(false);
 </div>
 </div>
 
-<!-- Leaflet & Firebase SDKs -->
+<!-- Open-Source Leaflet & Firebase SDKs -->
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -1075,9 +1081,9 @@ renderDots(false);
 // Pre-configured Firebase Cloud Defaults
 const DEFAULT_DB_URL = "https://live-gps-app-default-rtdb.europe-west1.firebasedatabase.app";
 const DEFAULT_DEVICE_ID = "device_94x72m";
-const TARGET_PRECISION_M = 0.50; // 50 cm sub-meter precision floor
-const MIN_STEP_THRESHOLD_M = 0.20; // 20 cm trail logging sensitivity
-const INTERP_DURATION_MS = 100; // 10Hz (0.1s) smooth interpolation
+const TARGET_PRECISION_M = 0.50; // 50 cm sub-meter spatial resolution
+const MIN_STEP_THRESHOLD_M = 0.20; // 20 cm trail logging threshold
+const INTERP_DURATION_MS = 100; // 10Hz (0.1s) smooth glide interpolation
 
 let dbUrl = localStorage.getItem("live_gps_db_url") || DEFAULT_DB_URL;
 let deviceId = localStorage.getItem("live_gps_device_id") || DEFAULT_DEVICE_ID;
@@ -1107,7 +1113,7 @@ toLng: 39.1728,
 heading: 0
 };
 
-// Initialize Map with Ultra-High Zoom (maxZoom: 21) for 50cm Sub-meter Inspection
+// Initialize 100% Open-Source Keyless Leaflet Map (maxZoom: 21 for 50cm Inspection)
 const map = L.map("map", {
 zoomControl: false,
 attributionControl: false,
@@ -1115,80 +1121,92 @@ maxZoom: 21
 }).setView([21.5433, 39.1728], 18);
 window.trackerMap = map;
 
-// Ensure map never renders blank on load or viewport resize
 window.addEventListener("load", () => setTimeout(() => map.invalidateSize(), 100));
 window.addEventListener("resize", () => map.invalidateSize());
 
-// LAYER 1: 100% Open-Source Keyless Dark Map (CartoDB / OpenStreetMap)
-const darkMapLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", {
-subdomains: "abcd",
+// LAYER 1 (PRIMARY): Official OpenStreetMap Standard Light Tiles (100% Free, Zero API Key)
+const osmStandardLayer = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 maxZoom: 21,
-maxNativeZoom: 19,
-crossOrigin: true
+maxNativeZoom: 19
 });
 
-// Fallback 100% Open-Source Street Map (OpenStreetMap Standard)
-const fallbackStreetLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-subdomains: "abc",
+// LAYER 1 (BACKUP): Keyless CartoDB Positron Light Map (100% Free, Zero API Key)
+const cartoLightBackupLayer = L.tileLayer("https://a.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png", {
 maxZoom: 21,
-maxNativeZoom: 19,
-crossOrigin: true
+maxNativeZoom: 19
 });
 
-let darkTileErrors = 0;
-darkMapLayer.on("tileerror", () => {
-darkTileErrors++;
-if (darkTileErrors > 6 && !isSatellite && map.hasLayer(darkMapLayer)) {
-map.removeLayer(darkMapLayer);
-fallbackStreetLayer.addTo(map);
+let activeStandardLayer = osmStandardLayer;
+let osmTileErrors = 0;
+osmStandardLayer.on("tileerror", () => {
+osmTileErrors++;
+if (osmTileErrors > 4 && !isSatellite && map.hasLayer(osmStandardLayer)) {
+map.removeLayer(osmStandardLayer);
+activeStandardLayer = cartoLightBackupLayer;
+cartoLightBackupLayer.addTo(map);
 }
 });
 
-// LAYER 2: Keyless Public Satellite Imagery + OpenStreetMap Labels (maxNativeZoom: 18 prevents gray tiles)
-const satelliteImagery = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+// LAYER 2A: Open-Source EOX Sentinel-2 Cloudless Satellite Base (100% Free, Zero API Key, Zero Clouds)
+const sentinelCloudlessBase = L.tileLayer("https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg", {
+maxZoom: 21,
+maxNativeZoom: 14,
+crossOrigin: true
+});
+
+// LAYER 2B: High-Resolution Aerial/Satellite Detail Overlay (Exact {z}/{y}/{x} order, Zoom 14-21 down to 50cm)
+const highResSatelliteDetail = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
+minZoom: 14,
 maxZoom: 21,
 maxNativeZoom: 18,
 crossOrigin: true
 });
 
-const satelliteLabels = L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png", {
-subdomains: "abcd",
+// LAYER 2: High-Resolution Esri World Imagery Satellite Layer (100% Free, Zero API Key)
+const highResSatelliteLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", {
 maxZoom: 21,
-maxNativeZoom: 19,
+maxNativeZoom: 18,
 crossOrigin: true
 });
 
-const hybridSatelliteGroup = L.layerGroup([satelliteImagery, satelliteLabels]);
+// LAYER 2B: Crisp Street & Landmark Labels Overlay (CartoDB Positron Labels, No API Key)
+const satelliteLabels = L.tileLayer("https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png", {
+subdomains: "abcd",
+maxZoom: 21,
+maxNativeZoom: 19
+});
 
-// Start with Dark Tactical Map
-darkMapLayer.addTo(map);
+const hybridSatelliteGroup = L.layerGroup([highResSatelliteLayer, satelliteLabels]);
 
-// Dual-Map Switcher Button Handler
+// Load Official Free OpenStreetMap Standard Map Immediately
+activeStandardLayer.addTo(map);
+
+// Dual-Map Switcher Handler (Standard Light OSM <-> High-Clarity Esri Satellite)
 document.getElementById("layerToggleBtn").addEventListener("click", function() {
 isSatellite = !isSatellite;
 const iconEl = document.getElementById("layerIcon");
 const labelEl = document.getElementById("layerLabel");
 
 if (isSatellite) {
-if (map.hasLayer(darkMapLayer)) map.removeLayer(darkMapLayer);
-if (map.hasLayer(fallbackStreetLayer)) map.removeLayer(fallbackStreetLayer);
+if (map.hasLayer(osmStandardLayer)) map.removeLayer(osmStandardLayer);
+if (map.hasLayer(cartoLightBackupLayer)) map.removeLayer(cartoLightBackupLayer);
 hybridSatelliteGroup.addTo(map);
 this.classList.add("sat-active");
 iconEl.textContent = "🗺️";
-labelEl.textContent = "خريطة داكنة";
-showToast("تم التبديل إلى القمر الصناعي عالي الدقة");
+labelEl.textContent = "خريطة عادية";
+showToast("تم التبديل إلى القمر الصناعي عالي الوضوح");
 } else {
 if (map.hasLayer(hybridSatelliteGroup)) map.removeLayer(hybridSatelliteGroup);
-darkMapLayer.addTo(map);
+activeStandardLayer.addTo(map);
 this.classList.remove("sat-active");
 iconEl.textContent = "🛰️";
 labelEl.textContent = "قمر صناعي";
-showToast("تم التبديل إلى الخريطة الداكنة");
+showToast("تم التبديل إلى الخريطة العادية (OpenStreetMap)");
 }
 setTimeout(() => map.invalidateSize(), 50);
 });
 
-// Glowing Target Beacon Icon with 360° Heading Pointer
+// High-Contrast Target Beacon Icon with 360° Heading Pointer
 function createBeaconIcon(heading = 0) {
 return L.divIcon({
 className: "",
@@ -1207,20 +1225,21 @@ html: `
 const marker = L.marker([21.5433, 39.1728], { icon: createBeaconIcon(0) }).addTo(map);
 const accuracyCircle = L.circle([21.5433, 39.1728], {
 radius: TARGET_PRECISION_M,
-color: "#38bdf8",
-fillColor: "#38bdf8",
-fillOpacity: 0.16,
+color: "#007aff",
+fillColor: "#007aff",
+fillOpacity: 0.14,
 weight: 1.5
 }).addTo(map);
 
+// 15-Point Path Trail
 const trailLine = L.polyline([], {
-color: "#38bdf8",
-weight: 4,
-opacity: 0.88,
+color: "#007aff",
+weight: 4.5,
+opacity: 0.85,
 lineCap: "round"
 }).addTo(map);
 
-// 60fps Sub-meter 100ms (10Hz) Smooth Interpolation Loop
+// 60fps Sub-meter 100ms (10Hz) Smooth Interpolation Engine
 function runInterpolationLoop(now) {
 if (animState.active) {
 const elapsed = now - animState.startTime;
@@ -1243,7 +1262,7 @@ requestAnimationFrame(runInterpolationLoop);
 }
 requestAnimationFrame(runInterpolationLoop);
 
-// Disable auto-follow on manual map drag
+// Disable auto-follow when user drags map manually
 map.on("dragstart", () => {
 if (autoFollow) {
 autoFollow = false;
@@ -1267,7 +1286,7 @@ freshEl.textContent = `${mins}m`;
 }
 }, 100);
 
-// Radar Ping Audio Chime (Throttled at 1.2s so 10Hz updates stay pleasant)
+// Radar Audio Chime (Throttled at 1.2s so 10Hz updates remain pleasant)
 function playPingSound() {
 if (!soundEnabled) return;
 const now = Date.now();
@@ -1312,13 +1331,13 @@ textEl.textContent = pct + "%";
 fillEl.style.width = pct + "%";
 
 if (pct <= 20) {
-textEl.style.color = "#ef4444";
+textEl.style.color = "#dc2626";
 fillEl.style.background = "#ef4444";
 } else if (pct <= 50) {
-textEl.style.color = "#f59e0b";
+textEl.style.color = "#d97706";
 fillEl.style.background = "#f59e0b";
 } else {
-textEl.style.color = "#34d399";
+textEl.style.color = "#059669";
 fillEl.style.background = "#10b981";
 }
 }
@@ -1333,6 +1352,7 @@ Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
 return Math.round((toDeg(Math.atan2(y, x)) + 360) % 360);
 }
 
+// Keyless OpenStreetMap Nominatim Reverse Geocoding
 async function reverseGeocode(lat, lng) {
 if (lastGeocodeCoords) {
 const dist = map.distance(lastGeocodeCoords, [lat, lng]);
@@ -1349,7 +1369,7 @@ const label = [road, area].filter(Boolean).join("، ") || data.display_name;
 document.getElementById("addressTitle").textContent = label;
 }
 } catch (e) {
-document.getElementById("addressTitle").textContent = `جدة (${lat.toFixed(5)}, ${lng.toFixed(5)})`;
+document.getElementById("addressTitle").textContent = `جدة (${lat.toFixed(6)}, ${lng.toFixed(6)})`;
 }
 }
 
@@ -1390,7 +1410,6 @@ if (!data || typeof data.lat !== "number" || typeof data.lng !== "number") retur
 
 const lat = data.lat;
 const lng = data.lng;
-// Preserve sub-meter decimal accuracy down to 0.50m (50 cm)
 const rawAcc = typeof data.accuracy === "number" ? data.accuracy : TARGET_PRECISION_M;
 const acc = Number(Math.max(TARGET_PRECISION_M, rawAcc).toFixed(2));
 const accCm = Math.round(acc * 100);
@@ -1430,7 +1449,7 @@ heading: heading
 marker.setIcon(createBeaconIcon(heading));
 accuracyCircle.setRadius(acc);
 
-// Log to Trail & History when movement >= 0.20m (20 cm)
+// Log to 15-point Path Trail & History when movement >= 0.20m (20 cm)
 const nowStr = new Date().toLocaleTimeString("ar-SA", {
 hour: "2-digit",
 minute: "2-digit",
@@ -1440,7 +1459,7 @@ fractionalSecondDigits: 1
 
 if (!lastCoords || stepDistMeters >= MIN_STEP_THRESHOLD_M) {
 trailPoints.push([lat, lng]);
-if (trailPoints.length > 60) trailPoints.shift();
+if (trailPoints.length > 15) trailPoints.shift();
 trailLine.setLatLngs(trailPoints);
 
 pathHistory.unshift({ lat, lng, acc, time: nowStr });
@@ -1467,10 +1486,10 @@ document.getElementById("sourceVal").textContent = `10Hz • ${src}`;
 updateBatteryUI(data.battery);
 document.getElementById("lastUpdateText").textContent = `آخر نبضة (0.1s): ${nowStr} • ${deviceId}`;
 
-// Google Maps Direct Navigation URL with 6-decimal sub-meter precision
+// Google Maps Direct Directions URL with 6-decimal precision
 document.getElementById("openMapsBtn").href = `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lng.toFixed(6)}`;
 
-// Pulse & Ping Alert
+// Visual & Audio Alert
 const dot = document.getElementById("statusDot");
 dot.classList.add("updating");
 setTimeout(() => dot.classList.remove("updating"), 90);
